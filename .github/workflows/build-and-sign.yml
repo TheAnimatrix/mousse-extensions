@@ -1,0 +1,54 @@
+name: Build & Sign Registry
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'dist/**'
+  schedule:
+    # Refresh signature every Monday at 04:00 UTC (well inside the 14-day catalog TTL).
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-sign-registry
+  cancel-in-progress: false
+
+jobs:
+  build-and-sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and sign dist/registry.json
+        env:
+          MOUSSE_REGISTRY_SIGNING_KEY: ${{ secrets.MOUSSE_REGISTRY_SIGNING_KEY }}
+        run: |
+          if [ -z "$MOUSSE_REGISTRY_SIGNING_KEY" ]; then
+            echo "::error::Missing repository secret MOUSSE_REGISTRY_SIGNING_KEY."
+            exit 1
+          fi
+          node scripts/build-extension-registry.mjs \
+            --repo . \
+            --out dist \
+            --registry-id mousse-official \
+            --key-id mousse-2026 \
+            --ttl-days 14
+      - name: Commit signed catalog
+        run: |
+          git config user.name "mousse-registry-bot"
+          git config user.email "bot@mousse.work"
+          git add dist/registry.json dist/registry.sig.json
+          if git diff --cached --quiet; then
+            echo "No changes to dist/."
+            exit 0
+          fi
+          git commit -m "chore(registry): build and sign catalog"
+          git push origin HEAD:main
