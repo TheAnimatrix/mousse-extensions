@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "registryId": "mousse-official",
-  "catalogVersion": 1,
-  "generatedAt": "2026-12-09T19:25:20.071Z",
-  "expiresAt": "2026-12-23T19:25:20.071Z",
+  "catalogVersion": 2,
+  "generatedAt": "2026-12-09T20:49:41.884Z",
+  "expiresAt": "2026-12-23T20:49:41.884Z",
   "publishers": [
     {
       "id": "mousse",
