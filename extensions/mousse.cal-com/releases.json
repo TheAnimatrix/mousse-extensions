@@ -37,5 +37,44 @@
         }
       }
     ]
+  },
+  {
+    "version": "1.0.1",
+    "publishedAt": "2026-12-10T21:38:54.812Z",
+    "engines": {
+      "mousse": "*"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-cal-com-1.0.1-universal.mousse-ext",
+        "size": 6901,
+        "sha256": "f7c9e5ff45923001ac43c20fa15a1b3a96a7ef1aa43ee913f4bab4726b01727c",
+        "effectiveAuthority": {
+          "permissions": [
+            "mcp:local-process",
+            "secrets",
+            "skills"
+          ],
+          "localCommands": [
+            {
+              "serverId": "cal-com",
+              "target": "universal",
+              "command": "${extensionRoot}/bin/server.mjs",
+              "args": [],
+              "envKeys": [
+                "CALCOM_API_KEY"
+              ]
+            }
+          ],
+          "remoteOrigins": [],
+          "secretSlots": [
+            "apiKey"
+          ],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
   }
 ]

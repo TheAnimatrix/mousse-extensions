@@ -23,5 +23,30 @@
         }
       }
     ]
+  },
+  {
+    "version": "1.0.1",
+    "publishedAt": "2026-12-10T21:38:54.812Z",
+    "engines": {
+      "mousse": "*"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-socials-1.0.1-universal.mousse-ext",
+        "size": 6384,
+        "sha256": "f92d31bdc1dc3c66f4aab51b4c22347d44b9b19af272020001f16fe45e3fa403",
+        "effectiveAuthority": {
+          "permissions": [
+            "skills"
+          ],
+          "localCommands": [],
+          "remoteOrigins": [],
+          "secretSlots": [],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
   }
 ]
