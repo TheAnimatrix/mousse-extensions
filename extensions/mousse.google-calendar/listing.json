@@ -7,10 +7,10 @@
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
   "license": "MIT",
-  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-calendar-icon.png",
+  "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/icon.png",
   "screenshots": [
     {
-      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-calendar-preview.png",
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview.png",
       "alt": "Google Calendar extension preview showing daily agenda and free/busy scheduling in Mousse"
     }
   ]

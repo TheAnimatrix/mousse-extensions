@@ -7,10 +7,10 @@
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
   "license": "MIT",
-  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-drive-icon.png",
+  "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/icon.png",
   "screenshots": [
     {
-      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-drive-preview.png",
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview.png",
       "alt": "Google Drive extension preview showing document search and action-item extraction in Mousse"
     }
   ]

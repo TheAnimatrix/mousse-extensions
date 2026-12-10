@@ -7,10 +7,10 @@
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
   "license": "MIT",
-  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-notion-icon.png",
+  "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/icon.png",
   "screenshots": [
     {
-      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-notion-preview.png",
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview.png",
       "alt": "Notion extension preview showing page creation and database updates in Mousse"
     }
   ]

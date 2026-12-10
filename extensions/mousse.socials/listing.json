@@ -7,10 +7,10 @@
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
   "license": "MIT",
-  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-socials-icon.png",
+  "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/icon.png",
   "screenshots": [
     {
-      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-socials-preview.png",
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview.png",
       "alt": "Socials extension preview showing human-in-the-loop inbox triage and draft confirmation in Mousse"
     }
   ]

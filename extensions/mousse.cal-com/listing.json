@@ -7,10 +7,10 @@
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
   "license": "MIT",
-  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-cal-com-icon.png",
+  "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/icon.png",
   "screenshots": [
     {
-      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-cal-com-preview.png",
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview.png",
       "alt": "Cal.com extension preview showing upcoming bookings and scheduling links in Mousse"
     }
   ]
