@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "registryId": "mousse-official",
-  "catalogVersion": 3,
-  "generatedAt": "2026-12-10T09:13:24.818Z",
-  "expiresAt": "2026-12-24T09:13:24.818Z",
+  "catalogVersion": 4,
+  "generatedAt": "2026-12-10T20:33:18.827Z",
+  "expiresAt": "2026-12-24T20:33:18.827Z",
   "publishers": [
     {
       "id": "mousse",
@@ -21,6 +21,13 @@
       "categories": [
         "Scheduling",
         "Productivity"
+      ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-cal-com-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-cal-com-preview.png",
+          "alt": "Cal.com extension preview showing upcoming bookings and scheduling links in Mousse"
+        }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
@@ -74,6 +81,13 @@
       "categories": [
         "Communication",
         "Productivity"
+      ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-gmail-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-gmail-preview.png",
+          "alt": "Gmail extension preview showing inbox triage and reply drafting in Mousse"
+        }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
@@ -131,6 +145,13 @@
       "categories": [
         "Productivity",
         "Scheduling"
+      ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-calendar-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-calendar-preview.png",
+          "alt": "Google Calendar extension preview showing daily agenda and free/busy scheduling in Mousse"
+        }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
@@ -191,6 +212,13 @@
         "Files",
         "Productivity"
       ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-drive-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-drive-preview.png",
+          "alt": "Google Drive extension preview showing document search and action-item extraction in Mousse"
+        }
+      ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
@@ -250,6 +278,13 @@
         "Notes",
         "Productivity"
       ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-notion-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-notion-preview.png",
+          "alt": "Notion extension preview showing page creation and database updates in Mousse"
+        }
+      ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
@@ -303,6 +338,13 @@
         "Communication",
         "Social"
       ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-socials-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-socials-preview.png",
+          "alt": "Socials extension preview showing human-in-the-loop inbox triage and draft confirmation in Mousse"
+        }
+      ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
@@ -341,6 +383,13 @@
       "categories": [
         "Tasks",
         "Productivity"
+      ],
+      "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-todoist-icon.png",
+      "screenshots": [
+        {
+          "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-todoist-preview.png",
+          "alt": "Todoist extension preview showing overdue task review and quick task capture in Mousse"
+        }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
