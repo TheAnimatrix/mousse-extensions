@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "registryId": "mousse-official",
-  "catalogVersion": 6,
-  "generatedAt": "2026-12-10T21:10:15.773Z",
-  "expiresAt": "2026-12-24T21:10:15.773Z",
+  "catalogVersion": 7,
+  "generatedAt": "2026-12-10T21:39:09.920Z",
+  "expiresAt": "2026-12-24T21:39:09.920Z",
   "publishers": [
     {
       "id": "mousse",
@@ -32,6 +32,45 @@
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-cal-com-1.0.1-universal.mousse-ext",
+              "size": 6901,
+              "sha256": "f7c9e5ff45923001ac43c20fa15a1b3a96a7ef1aa43ee913f4bab4726b01727c",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "cal-com",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "CALCOM_API_KEY"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "apiKey"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
@@ -92,6 +131,49 @@
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-gmail-1.0.1-universal.mousse-ext",
+              "size": 8308,
+              "sha256": "2a723a38b75831acca837241ff2f84ebe2437a9a9c79ade3017646be67f253a9",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "gmail",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "GMAIL_CLIENT_ID",
+                      "GMAIL_CLIENT_SECRET",
+                      "GMAIL_REFRESH_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "clientId",
+                  "clientSecret",
+                  "refreshToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
@@ -156,6 +238,51 @@
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-google-calendar-1.0.1-universal.mousse-ext",
+              "size": 7156,
+              "sha256": "4f02fe4584e0bf7d08144de6ed6b08f3c8728ac266138d53cfc36d6beda0b7cc",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "network:oauth2.googleapis.com",
+                  "network:www.googleapis.com",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "google-calendar",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "GCAL_CLIENT_ID",
+                      "GCAL_CLIENT_SECRET",
+                      "GCAL_REFRESH_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "clientId",
+                  "clientSecret",
+                  "refreshToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
@@ -223,6 +350,51 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-google-drive-1.0.1-universal.mousse-ext",
+              "size": 7503,
+              "sha256": "06920ba01fb0b232dd31a3fc97d4f247481ca9b455f3879ebf6164a57a838f0b",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "network:oauth2.googleapis.com",
+                  "network:www.googleapis.com",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "google-drive",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "GDRIVE_CLIENT_ID",
+                      "GDRIVE_CLIENT_SECRET",
+                      "GDRIVE_REFRESH_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "clientId",
+                  "clientSecret",
+                  "refreshToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
+        {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
           "engines": {
@@ -289,6 +461,45 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-notion-1.0.1-universal.mousse-ext",
+              "size": 9343,
+              "sha256": "4bf5bc5be75e8a9653236c799c90050503844a97c62cfccca3bdffdf63e63e86",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "notion",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "NOTION_API_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "apiToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
+        {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
           "engines": {
@@ -349,6 +560,31 @@
       "license": "MIT",
       "versions": [
         {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-socials-1.0.1-universal.mousse-ext",
+              "size": 6384,
+              "sha256": "f92d31bdc1dc3c66f4aab51b4c22347d44b9b19af272020001f16fe45e3fa403",
+              "effectiveAuthority": {
+                "permissions": [
+                  "skills"
+                ],
+                "localCommands": [],
+                "remoteOrigins": [],
+                "secretSlots": [],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
+        {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
           "engines": {
@@ -394,6 +630,45 @@
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
       "license": "MIT",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-10T21:38:54.812Z",
+          "engines": {
+            "mousse": "*"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.1/mousse-todoist-1.0.1-universal.mousse-ext",
+              "size": 6303,
+              "sha256": "59081fc1a07226a5c2bec39a0a8483fe2549c6565ce30a45c4295cbb05ba9f13",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "todoist",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "TODOIST_API_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "apiToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-10T09:15:00.000Z",
