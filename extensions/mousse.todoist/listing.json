@@ -6,5 +6,12 @@
     "Productivity"
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
-  "license": "MIT"
+  "license": "MIT",
+  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-todoist-icon.png",
+  "screenshots": [
+    {
+      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-todoist-preview.png",
+      "alt": "Todoist extension preview showing overdue task review and quick task capture in Mousse"
+    }
+  ]
 }

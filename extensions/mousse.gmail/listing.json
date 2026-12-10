@@ -6,5 +6,12 @@
     "Productivity"
   ],
   "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
-  "license": "MIT"
+  "license": "MIT",
+  "iconUrl": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-gmail-icon.png",
+  "screenshots": [
+    {
+      "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-gmail-preview.png",
+      "alt": "Gmail extension preview showing inbox triage and reply drafting in Mousse"
+    }
+  ]
 }
