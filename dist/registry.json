@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "registryId": "mousse-official",
-  "catalogVersion": 2,
-  "generatedAt": "2026-12-09T20:49:41.884Z",
-  "expiresAt": "2026-12-23T20:49:41.884Z",
+  "catalogVersion": 3,
+  "generatedAt": "2026-12-10T09:13:24.818Z",
+  "expiresAt": "2026-12-24T09:13:24.818Z",
   "publishers": [
     {
       "id": "mousse",
@@ -12,6 +12,380 @@
       "verifiedDomain": "mousse.work"
     }
   ],
-  "extensions": [],
+  "extensions": [
+    {
+      "id": "mousse.cal-com",
+      "publisher": "mousse",
+      "name": "Cal.com",
+      "summary": "View upcoming bookings, share event links, and manage schedules in Cal.com.",
+      "categories": [
+        "Scheduling",
+        "Productivity"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-cal-com-1.0.0-universal.mousse-ext",
+              "size": 6907,
+              "sha256": "7454c64848d7a448ea90be71bf32682b55bbaa0cfcb87d5a8b3af535e5bd2d7b",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "cal-com",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "CALCOM_API_KEY"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "apiKey"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mousse.gmail",
+      "publisher": "mousse",
+      "name": "Gmail",
+      "summary": "Search, summarize, triage, draft, and send Gmail messages directly from Mousse.",
+      "categories": [
+        "Communication",
+        "Productivity"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-gmail-1.0.0-universal.mousse-ext",
+              "size": 8285,
+              "sha256": "fb30e036b4c1c5798f45a9d77f0393623abf5fd77cc7bcc6f25e2e51adb7d8b3",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "gmail",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "GMAIL_CLIENT_ID",
+                      "GMAIL_CLIENT_SECRET",
+                      "GMAIL_REFRESH_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "clientId",
+                  "clientSecret",
+                  "refreshToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mousse.google-calendar",
+      "publisher": "mousse",
+      "name": "Google Calendar",
+      "summary": "Check availability, manage events, and prepare daily agendas with Google Calendar.",
+      "categories": [
+        "Productivity",
+        "Scheduling"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-calendar-1.0.0-universal.mousse-ext",
+              "size": 7140,
+              "sha256": "8c793fadf669e147b2ed9796eab80a5e985943af7c5b65bd82139bbeed4f7baf",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "network:oauth2.googleapis.com",
+                  "network:www.googleapis.com",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "google-calendar",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "GCAL_CLIENT_ID",
+                      "GCAL_CLIENT_SECRET",
+                      "GCAL_REFRESH_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "clientId",
+                  "clientSecret",
+                  "refreshToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mousse.google-drive",
+      "publisher": "mousse",
+      "name": "Google Drive",
+      "summary": "Search files, read Docs and Sheets, organize folders, and create documents in Google Drive.",
+      "categories": [
+        "Files",
+        "Productivity"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-drive-1.0.0-universal.mousse-ext",
+              "size": 7492,
+              "sha256": "b92700e228fef94c573ea5583783db74b5512a596e6970ec4f8efb6492ef6578",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "network:oauth2.googleapis.com",
+                  "network:www.googleapis.com",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "google-drive",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "GDRIVE_CLIENT_ID",
+                      "GDRIVE_CLIENT_SECRET",
+                      "GDRIVE_REFRESH_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "clientId",
+                  "clientSecret",
+                  "refreshToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mousse.notion",
+      "publisher": "mousse",
+      "name": "Notion",
+      "summary": "Search pages, summarize notes, capture meeting docs, and update databases in Notion.",
+      "categories": [
+        "Notes",
+        "Productivity"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-notion-1.0.0-universal.mousse-ext",
+              "size": 9344,
+              "sha256": "31626eed78ac553ba15fa787145d4599f2811793dc1a45d4df8b0247f5df77bb",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "notion",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "NOTION_API_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "apiToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mousse.socials",
+      "publisher": "mousse",
+      "name": "Socials",
+      "summary": "Human-in-the-loop browser-use skills for triaging DMs, summarizing feeds, and drafting posts across any social media site.",
+      "categories": [
+        "Communication",
+        "Social"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-socials-1.0.0-universal.mousse-ext",
+              "size": 6384,
+              "sha256": "29727c1df29e13ce65f0a214e1b55b719861cdb3e00016922ae751445c0ad5b1",
+              "effectiveAuthority": {
+                "permissions": [
+                  "skills"
+                ],
+                "localCommands": [],
+                "remoteOrigins": [],
+                "secretSlots": [],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mousse.todoist",
+      "publisher": "mousse",
+      "name": "Todoist",
+      "summary": "Capture tasks, review daily and overdue items, and manage projects in Todoist.",
+      "categories": [
+        "Tasks",
+        "Productivity"
+      ],
+      "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+      "license": "MIT",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishedAt": "2026-12-10T09:15:00.000Z",
+          "engines": {
+            "mousse": ">=0.2.1"
+          },
+          "targets": [
+            {
+              "target": "universal",
+              "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-todoist-1.0.0-universal.mousse-ext",
+              "size": 6299,
+              "sha256": "49b48ec47f235f45a861262dd11d74b778e1a322c68a5e9278dfb756f3fb8c3a",
+              "effectiveAuthority": {
+                "permissions": [
+                  "mcp:local-process",
+                  "secrets",
+                  "skills"
+                ],
+                "localCommands": [
+                  {
+                    "serverId": "todoist",
+                    "target": "universal",
+                    "command": "${extensionRoot}/bin/server.mjs",
+                    "args": [],
+                    "envKeys": [
+                      "TODOIST_API_TOKEN"
+                    ]
+                  }
+                ],
+                "remoteOrigins": [],
+                "secretSlots": [
+                  "apiToken"
+                ],
+                "panelCapabilities": [],
+                "summonablePanels": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "revocations": []
 }
