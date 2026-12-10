@@ -1,0 +1,10 @@
+{
+  "name": "Google Drive",
+  "summary": "Search files, read Docs and Sheets, organize folders, and create documents in Google Drive.",
+  "categories": [
+    "Files",
+    "Productivity"
+  ],
+  "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+  "license": "MIT"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Cal.com",
+  "summary": "View upcoming bookings, share event links, and manage schedules in Cal.com.",
+  "categories": [
+    "Scheduling",
+    "Productivity"
+  ],
+  "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+  "license": "MIT"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Google Calendar",
+  "summary": "Check availability, manage events, and prepare daily agendas with Google Calendar.",
+  "categories": [
+    "Productivity",
+    "Scheduling"
+  ],
+  "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+  "license": "MIT"
+}

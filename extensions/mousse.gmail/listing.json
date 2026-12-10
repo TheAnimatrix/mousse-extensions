@@ -1,0 +1,10 @@
+{
+  "name": "Gmail",
+  "summary": "Search, summarize, triage, draft, and send Gmail messages directly from Mousse.",
+  "categories": [
+    "Communication",
+    "Productivity"
+  ],
+  "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+  "license": "MIT"
+}

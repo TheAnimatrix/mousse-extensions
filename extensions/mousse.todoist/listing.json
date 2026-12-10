@@ -1,0 +1,10 @@
+{
+  "name": "Todoist",
+  "summary": "Capture tasks, review daily and overdue items, and manage projects in Todoist.",
+  "categories": [
+    "Tasks",
+    "Productivity"
+  ],
+  "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+  "license": "MIT"
+}

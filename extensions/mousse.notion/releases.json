@@ -1,0 +1,41 @@
+[
+  {
+    "version": "1.0.0",
+    "publishedAt": "2026-12-10T09:15:00.000Z",
+    "engines": {
+      "mousse": ">=0.2.1"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-notion-1.0.0-universal.mousse-ext",
+        "size": 9344,
+        "sha256": "31626eed78ac553ba15fa787145d4599f2811793dc1a45d4df8b0247f5df77bb",
+        "effectiveAuthority": {
+          "permissions": [
+            "mcp:local-process",
+            "secrets",
+            "skills"
+          ],
+          "localCommands": [
+            {
+              "serverId": "notion",
+              "target": "universal",
+              "command": "${extensionRoot}/bin/server.mjs",
+              "args": [],
+              "envKeys": [
+                "NOTION_API_TOKEN"
+              ]
+            }
+          ],
+          "remoteOrigins": [],
+          "secretSlots": [
+            "apiToken"
+          ],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
+  }
+]

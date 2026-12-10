@@ -1,0 +1,47 @@
+[
+  {
+    "version": "1.0.0",
+    "publishedAt": "2026-12-10T09:15:00.000Z",
+    "engines": {
+      "mousse": ">=0.2.1"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-calendar-1.0.0-universal.mousse-ext",
+        "size": 7140,
+        "sha256": "8c793fadf669e147b2ed9796eab80a5e985943af7c5b65bd82139bbeed4f7baf",
+        "effectiveAuthority": {
+          "permissions": [
+            "mcp:local-process",
+            "network:oauth2.googleapis.com",
+            "network:www.googleapis.com",
+            "secrets",
+            "skills"
+          ],
+          "localCommands": [
+            {
+              "serverId": "google-calendar",
+              "target": "universal",
+              "command": "${extensionRoot}/bin/server.mjs",
+              "args": [],
+              "envKeys": [
+                "GCAL_CLIENT_ID",
+                "GCAL_CLIENT_SECRET",
+                "GCAL_REFRESH_TOKEN"
+              ]
+            }
+          ],
+          "remoteOrigins": [],
+          "secretSlots": [
+            "clientId",
+            "clientSecret",
+            "refreshToken"
+          ],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
+  }
+]

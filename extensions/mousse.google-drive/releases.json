@@ -1,0 +1,47 @@
+[
+  {
+    "version": "1.0.0",
+    "publishedAt": "2026-12-10T09:15:00.000Z",
+    "engines": {
+      "mousse": ">=0.2.1"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-google-drive-1.0.0-universal.mousse-ext",
+        "size": 7492,
+        "sha256": "b92700e228fef94c573ea5583783db74b5512a596e6970ec4f8efb6492ef6578",
+        "effectiveAuthority": {
+          "permissions": [
+            "mcp:local-process",
+            "network:oauth2.googleapis.com",
+            "network:www.googleapis.com",
+            "secrets",
+            "skills"
+          ],
+          "localCommands": [
+            {
+              "serverId": "google-drive",
+              "target": "universal",
+              "command": "${extensionRoot}/bin/server.mjs",
+              "args": [],
+              "envKeys": [
+                "GDRIVE_CLIENT_ID",
+                "GDRIVE_CLIENT_SECRET",
+                "GDRIVE_REFRESH_TOKEN"
+              ]
+            }
+          ],
+          "remoteOrigins": [],
+          "secretSlots": [
+            "clientId",
+            "clientSecret",
+            "refreshToken"
+          ],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "name": "Socials",
+  "summary": "Human-in-the-loop browser-use skills for triaging DMs, summarizing feeds, and drafting posts across any social media site.",
+  "categories": [
+    "Communication",
+    "Social"
+  ],
+  "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
+  "license": "MIT"
+}

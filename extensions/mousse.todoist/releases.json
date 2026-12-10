@@ -1,0 +1,41 @@
+[
+  {
+    "version": "1.0.0",
+    "publishedAt": "2026-12-10T09:15:00.000Z",
+    "engines": {
+      "mousse": ">=0.2.1"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v1.0.0/mousse-todoist-1.0.0-universal.mousse-ext",
+        "size": 6299,
+        "sha256": "49b48ec47f235f45a861262dd11d74b778e1a322c68a5e9278dfb756f3fb8c3a",
+        "effectiveAuthority": {
+          "permissions": [
+            "mcp:local-process",
+            "secrets",
+            "skills"
+          ],
+          "localCommands": [
+            {
+              "serverId": "todoist",
+              "target": "universal",
+              "command": "${extensionRoot}/bin/server.mjs",
+              "args": [],
+              "envKeys": [
+                "TODOIST_API_TOKEN"
+              ]
+            }
+          ],
+          "remoteOrigins": [],
+          "secretSlots": [
+            "apiToken"
+          ],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
+  }
+]
