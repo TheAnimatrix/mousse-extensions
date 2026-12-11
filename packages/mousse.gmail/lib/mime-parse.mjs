@@ -121,6 +121,9 @@ export function parseMessage(raw, partId = '') {
     split = lf
     gap = 2
   }
+  // A part may have no headers at all and start with the blank line.
+  if (buf[0] === 0x0d && buf[1] === 0x0a) [split, gap] = [0, 2]
+  else if (buf[0] === 0x0a) [split, gap] = [0, 1]
   const headerBlock = split < 0 ? buf.toString('latin1') : buf.toString('latin1', 0, split)
   const body = split < 0 ? Buffer.alloc(0) : buf.subarray(split + gap)
   // Headers are 7-bit by the rules; raw 8-bit ones are almost always UTF-8.

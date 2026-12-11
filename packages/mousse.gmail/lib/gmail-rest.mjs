@@ -264,6 +264,7 @@ export const reSubject = (subject) => {
 /** Plain email addresses from a decoded address header; display names are dropped, so nothing needs re-encoding. */
 export const addressesOf = (value) =>
   splitAddresses(value)
+    .map((address) => address.replace(/^[^"<>@,]*:\s*/, '').replace(/;\s*$/, '')) // group syntax: "team: a@x, b@y;"
     .map(bareAddress)
     .filter((address) => /^[^\s@<>",]+@[^\s@<>",]+$/.test(address))
 
@@ -272,7 +273,7 @@ export const bareAddress = (address) => {
   return (value.match(/<([^>]+)>/)?.[1] ?? value).trim()
 }
 
-/** Splits an address header on commas that are outside quotes and angle brackets. */
+/** Splits an address header on commas (and group-ending semicolons) outside quotes and angle brackets. */
 export function splitAddresses(value) {
   const out = []
   let current = ''
@@ -282,7 +283,7 @@ export function splitAddresses(value) {
     if (ch === '"') quoted = !quoted
     else if (!quoted && ch === '<') angle = true
     else if (!quoted && ch === '>') angle = false
-    if (ch === ',' && !quoted && !angle) {
+    if ((ch === ',' || ch === ';') && !quoted && !angle) {
       if (current.trim()) out.push(current.trim())
       current = ''
     } else current += ch

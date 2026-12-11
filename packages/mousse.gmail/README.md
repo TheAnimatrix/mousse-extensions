@@ -51,8 +51,9 @@ With an app password, the same tools work, with these differences:
 - `list_filters` and `create_filter` aren't available; sign in with Google for those.
 - `update_label` can only rename a label.
 - `update_draft` gives the draft a new id, and a draft with attachments can only be updated by passing `attachments` again.
-- `includeSignature` is ignored (IMAP can't read Gmail's signature).
-- `search_threads` leaves out Trash and Spam even with `includeTrash`, and results have no `snippet`.
+- `includeSignature` is ignored (IMAP can't read Gmail's signature); the result says so in `note`.
+- `search_threads` leaves out Trash and Spam even with `includeTrash`, results have no `snippet`, and
+  `resultCountEstimate` counts messages, not threads.
 - `untrash_*` and `unmark_*_spam` move mail back to the inbox.
 - Label ids for your own labels are their names.
 

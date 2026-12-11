@@ -78,6 +78,19 @@ class Session {
     this.selected = undefined
   }
 
+  /** Reads the folder and label list; special folders are found by their RFC 6154 flags, so any language works. */
+  async loadBoxes() {
+    const res = await this.conn.command('LIST', '""', '"*"')
+    this.boxes = []
+    for (const tokens of res.untagged) {
+      if (String(tokens[0]).toUpperCase() !== 'LIST') continue
+      const flags = list(tokens[1]).map((f) => asString(f).toLowerCase())
+      const raw = asString(tokens[3])
+      const role = ['all', 'trash', 'junk', 'drafts', 'sent', 'flagged', 'important'].find((r) => flags.includes(`\\${r}`))
+      this.boxes.push({ raw, name: decodeMailbox(raw), flags, role: role === 'junk' ? 'spam' : role, selectable: !flags.includes('\\noselect') })
+    }
+  }
+
   box(role) {
     const found = role === 'inbox' ? this.boxes.find((b) => b.raw.toUpperCase() === 'INBOX') : this.boxes.find((b) => b.role === role)
     if (!found) throw new GmailError(`Gmail didn't list its ${role === 'all' ? 'All Mail' : role} folder over IMAP, so this can't run.`, { code: 'mail_server' })
@@ -87,6 +100,7 @@ class Session {
   async select(role) {
     const box = this.box(role)
     if (this.selected !== box.raw) {
+      this.selected = undefined // a failed SELECT leaves nothing selected
       await this.conn.command('SELECT', quote(box.raw))
       this.selected = box.raw
     }
@@ -175,14 +189,7 @@ export class AppPasswordGmail {
       await conn.open()
       await conn.login(account.email, account.appPassword ?? '')
       const session = new Session(conn)
-      const res = await conn.command('LIST', '""', '"*"')
-      for (const tokens of res.untagged) {
-        if (String(tokens[0]).toUpperCase() !== 'LIST') continue
-        const flags = list(tokens[1]).map((f) => asString(f).toLowerCase())
-        const raw = asString(tokens[3])
-        const role = ['all', 'trash', 'junk', 'drafts', 'sent', 'flagged', 'important'].find((r) => flags.includes(`\\${r}`))
-        session.boxes.push({ raw, name: decodeMailbox(raw), flags, role: role === 'junk' ? 'spam' : role, selectable: !flags.includes('\\noselect') })
-      }
+      await session.loadBoxes()
       return session
     } catch (err) {
       conn.close()
@@ -426,7 +433,7 @@ export class AppPasswordGmail {
       const name = String(args.displayName ?? '').trim()
       if (!name) throw new GmailError('Give the label a displayName.', { code: 'bad_input' })
       await session.conn.command('CREATE', quote(encodeMailbox(name)))
-      session.boxes.push({ raw: encodeMailbox(name), name, flags: [], role: undefined, selectable: true })
+      await session.loadBoxes()
       return { labelId: name, name, labelType: 'user' }
     },
 
@@ -434,10 +441,9 @@ export class AppPasswordGmail {
       const box = this.userLabel(session, args.labelId)
       const name = String(args.displayName ?? '').trim()
       if (!name) throw notAvailableForAppPassword('update_label (only renaming works)', account.email)
-      await session.conn.command('RENAME', quote(box.raw), quote(encodeMailbox(name)))
-      box.raw = encodeMailbox(name)
-      box.name = name
       if (session.selected === box.raw) session.selected = undefined
+      await session.conn.command('RENAME', quote(box.raw), quote(encodeMailbox(name)))
+      await session.loadBoxes() // nested labels (Old/Sub) were renamed too
       return { labelId: name, name, labelType: 'user' }
     },
 
@@ -605,8 +611,7 @@ export class AppPasswordGmail {
     const headers = readHeaders(message.slice(0, message.indexOf('\r\n\r\n')))
     const recipients = [...new Set(['To', 'Cc', 'Bcc'].flatMap((name) => addressesOf(header({ headers }, name))).map((a) => a.toLowerCase()))]
     if (!recipients.length) throw new GmailError('Add at least one recipient in to, cc or bcc.', { code: 'bad_input' })
-    // Bcc must not travel in the message itself; SMTP gets it in the envelope.
-    message = message.replace(/^Bcc:[^\r\n]*(\r\n[ \t][^\r\n]*)*\r\n/im, '')
+    message = withoutBcc(message)
     try {
       await sendMail({ ...this.smtp, user: account.email, password: account.appPassword ?? '', from: account.email, recipients, data: message })
     } catch (err) {
@@ -617,10 +622,11 @@ export class AppPasswordGmail {
       const found = await this.withSession(account, async (session) => {
         session.selected = undefined // select again so the new message is seen
         await session.select('all')
-        const uids = await session.search('X-GM-RAW', quote(`rfc822msgid:${messageId.replace(/[<>]/g, '')}`))
+        // The draft being sent can carry the same Message-ID: only the sent copy counts.
+        const uids = await session.search('X-GM-RAW', quote(`rfc822msgid:${messageId.replace(/[<>]/g, '')} -in:drafts`))
         if (!uids.length) return undefined
-        const [fetched] = await session.fetch(uids.slice(-1), '(UID X-GM-MSGID X-GM-THRID X-GM-LABELS FLAGS)')
-        return fetched
+        const rows = await session.fetch(uids, '(UID X-GM-MSGID X-GM-THRID X-GM-LABELS FLAGS)')
+        return rows.filter((f) => !labelIdsOf(f).includes('DRAFT')).at(-1)
       })
       if (found) {
         const threadId = toHex(found['X-GM-THRID'])
@@ -630,6 +636,23 @@ export class AppPasswordGmail {
     }
     return { sent: true, messageIdHeader: messageId, note: "Sent. Gmail hadn't filed the sent copy yet, so its id isn't known." }
   }
+}
+
+/** Drops every Bcc header (folded lines too) from the header block only: SMTP carries Bcc in the envelope. */
+export function withoutBcc(message) {
+  const split = message.indexOf('\r\n\r\n')
+  const head = split < 0 ? message : message.slice(0, split)
+  const kept = []
+  let dropping = false
+  for (const line of head.split('\r\n')) {
+    if (/^[ \t]/.test(line)) {
+      if (!dropping) kept.push(line)
+      continue
+    }
+    dropping = /^bcc\s*:/i.test(line)
+    if (!dropping) kept.push(line)
+  }
+  return split < 0 ? kept.join('\r\n') : `${kept.join('\r\n')}${message.slice(split)}`
 }
 
 /** The send_message / reply / forward code of the Google path, with Gmail reads over IMAP and sending over SMTP. */
@@ -673,8 +696,20 @@ class ImapComposer extends GmailRest {
     })
   }
 
-  send(account, mime) {
+  async send(account, mime) {
     return this.gmail.sendRaw(account, mime)
+  }
+
+  async sendMessage(account, args) {
+    return withSignatureNote(args, await super.sendMessage(account, args))
+  }
+
+  async reply(account, args) {
+    return withSignatureNote(args, await super.reply(account, args))
+  }
+
+  async forward(account, args) {
+    return withSignatureNote(args, await super.forward(account, args))
   }
 
   async sendDraft(account, draftId) {
@@ -691,4 +726,10 @@ class ImapComposer extends GmailRest {
     })
     return sent
   }
+}
+
+function withSignatureNote(args, result) {
+  if (!args.includeSignature) return result
+  const note = "Sent without a signature: app-password accounts can't read Gmail's signature."
+  return { ...result, note: result.note ? `${result.note} ${note}` : note }
 }

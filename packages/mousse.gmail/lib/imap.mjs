@@ -25,14 +25,19 @@ export class ImapError extends Error {
  * or -1 when more bytes are needed.
  */
 export function responseEnd(buf, from = 0) {
+  return scanResponse(buf, from).end
+}
+
+/** Like responseEnd, plus `need`: how many bytes the buffer must hold before a new scan can succeed. */
+export function scanResponse(buf, from = 0) {
   let pos = from
   for (;;) {
     const crlf = buf.indexOf('\r\n', pos, 'latin1')
-    if (crlf < 0) return -1
+    if (crlf < 0) return { end: -1, need: buf.length + 1 }
     const literal = /\{(\d+)\+?\}$/.exec(buf.toString('latin1', Math.max(pos, crlf - 24), crlf))
-    if (!literal) return crlf + 2
+    if (!literal) return { end: crlf + 2 }
     const next = crlf + 2 + Number(literal[1])
-    if (next > buf.length) return -1
+    if (next > buf.length) return { end: -1, need: next + 2 }
     pos = next
   }
 }
@@ -88,8 +93,9 @@ export function parseTokens(buf) {
       let depth = 0
       while (pos < buf.length) {
         const ch = buf[pos]
-        if (ch === 0x5b) depth++
-        else if (ch === 0x5d) depth--
+        // Only section specs (BODY[...], BINARY[...]) may hold spaces and parentheses inside brackets.
+        if (ch === 0x5b && (depth > 0 || /^(BODY|BINARY)(\.PEEK)?$/i.test(buf.toString('latin1', start, pos)))) depth++
+        else if (ch === 0x5d && depth > 0) depth--
         else if (depth === 0 && (SPECIAL.has(ch) || (closing && ch === 0x29))) break
         pos++
       }
@@ -152,6 +158,9 @@ export class ImapConnection {
     this.secure = secure
     this.timeoutMs = timeoutMs
     this.buffer = Buffer.alloc(0)
+    this.pending = []
+    this.pendingLength = 0
+    this.need = 0
     this.waiters = []
     this.units = []
     this.tag = 0
@@ -174,15 +183,26 @@ export class ImapConnection {
     this.socket.on('error', (err) => this.fail(err))
     this.socket.on('close', () => this.fail(new Error('the connection closed')))
     const greeting = await this.nextUnit()
+    this.socket.setTimeout(0)
     const text = greeting.toString('utf8')
     if (/^\* BYE/i.test(text)) throw new ImapError(text.replace(/^\* BYE\s*/i, ''), { status: 'BYE', text })
   }
 
   onData(chunk) {
-    this.buffer = Buffer.concat([this.buffer, chunk])
+    // Join chunks only once enough bytes are there, so a large literal isn't copied again on every chunk.
+    this.pending.push(chunk)
+    this.pendingLength += chunk.length
+    if (this.buffer.length + this.pendingLength < this.need) return
+    this.buffer = Buffer.concat([this.buffer, ...this.pending])
+    this.pending = []
+    this.pendingLength = 0
     for (;;) {
-      const end = responseEnd(this.buffer)
-      if (end < 0) break
+      const { end, need } = scanResponse(this.buffer)
+      if (end < 0) {
+        this.need = need
+        break
+      }
+      this.need = 0
       const unit = this.buffer.subarray(0, end - 2)
       this.buffer = this.buffer.subarray(end)
       const waiter = this.waiters.shift()
@@ -192,9 +212,13 @@ export class ImapConnection {
   }
 
   fail(err) {
-    if (this.closed) return
+    if (!this.error) {
+      // A "* BYE <reason>" before the close says why (Gmail uses it for throttling and outages).
+      this.error = this.byeText
+        ? new ImapError(this.byeText, { status: 'BYE', text: this.byeText })
+        : new ImapError(err?.message ?? String(err), { network: true })
+    }
     this.closed = true
-    this.error = new ImapError(err?.message ?? String(err), { network: true })
     for (const waiter of this.waiters.splice(0)) waiter.reject(this.error)
   }
 
@@ -214,7 +238,15 @@ export class ImapConnection {
    * Resolves to { untagged: Array<Array<token>>, text } on OK; rejects with ImapError on NO/BAD.
    */
   command(...parts) {
-    const run = this.queue.then(() => this.run(parts))
+    const run = this.queue.then(async () => {
+      // Time out only while waiting on an answer; an idle pooled connection is closed by its owner.
+      this.socket.setTimeout(this.timeoutMs)
+      try {
+        return await this.run(parts)
+      } finally {
+        if (!this.closed) this.socket.setTimeout(0)
+      }
+    })
     this.queue = run.catch(() => {})
     return run
   }
@@ -251,7 +283,7 @@ export class ImapConnection {
         return { untagged: untagged.map((u) => parseTokens(u.subarray(2))), text: result.text, code: result.code }
       }
       if (unit[0] === 0x2a) {
-        if (/^\* BYE/i.test(unit.toString('latin1', 0, 5))) this.byeText = unit.toString('utf8', 6)
+        if (/^\* BYE/i.test(unit.toString('latin1', 0, 5)) && !/LOGOUT/i.test(unit.toString('latin1'))) this.byeText = unit.toString('utf8', 6)
         untagged.push(unit)
       }
     }
@@ -266,7 +298,7 @@ export class ImapConnection {
 
   close() {
     if (this.closed) return
-    this.closed = true
+    this.fail(new Error('the connection was closed'))
     try {
       this.socket.write(`M${++this.tag} LOGOUT\r\n`)
       this.socket.end()

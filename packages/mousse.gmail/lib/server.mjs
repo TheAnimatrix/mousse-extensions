@@ -317,7 +317,10 @@ function parseText(result) {
 /** Runs the server on stdin/stdout, one JSON-RPC message per line. */
 export function runStdio(server = createGmailServer(), { input = process.stdin, output = process.stdout } = {}) {
   const write = (message) => output.write(`${JSON.stringify(message)}\n`)
-  createInterface({ input }).on('line', (line) => {
+  const lines = createInterface({ input })
+  // When Mousse closes stdin, drop pooled mail connections so the process can exit.
+  lines.on('close', () => server.close?.())
+  lines.on('line', (line) => {
     if (!line.trim()) return
     let message
     try {

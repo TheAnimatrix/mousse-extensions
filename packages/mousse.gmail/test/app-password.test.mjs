@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import { createGmailServer } from '../lib/server.mjs'
-import { googleAccounts } from './fake-google.mjs'
+import { googleAccounts, startFakeGoogle } from './fake-google.mjs'
 import { MailStore, message, startFakeImap, startFakeSmtp } from './fake-mail.mjs'
+import { ImapConnection, parseTokens } from '../lib/imap.mjs'
+import { withoutBcc } from '../lib/imap-gmail.mjs'
+import { bodiesOf, parseMessage } from '../lib/mime-parse.mjs'
 
 const EMAIL = 'app@example.com'
 const PASSWORD = 'abcdabcdabcdabcd'
@@ -15,11 +18,11 @@ let smtp
 let gmail
 const open = []
 
-async function setup({ password = PASSWORD, imapOptions, smtpOptions, env } = {}) {
+async function setup({ password = PASSWORD, imapOptions, smtpOptions, env, lookupMs = 5 } = {}) {
   store = new MailStore({ user: EMAIL, password: PASSWORD })
   imap = await startFakeImap(store, imapOptions)
   smtp = await startFakeSmtp(store, smtpOptions)
-  gmail = createGmailServer({ env: env ?? { GMAIL_ACCOUNTS: accountsJson(password) }, imap, smtp, boundary: () => 'BOUNDARY', sentLookupDelayMs: 5 })
+  gmail = createGmailServer({ env: env ?? { GMAIL_ACCOUNTS: accountsJson(password) }, imap, smtp, boundary: () => 'BOUNDARY', sentLookupDelayMs: lookupMs })
   open.push(imap, smtp, gmail)
   return store
 }
@@ -104,7 +107,7 @@ test('search_threads pages by thread, and a non-ASCII query goes as a UTF-8 lite
   assert.ok(store.commands.some(([cmd, ...args]) => cmd === 'SEARCH' && args.includes('CHARSET') && args.includes('subject:Grüße')))
 })
 
-test('get_thread and get_message read bodies, and ids from another account are refused', async () => {
+test('get_thread and get_message read bodies; unknown or malformed ids are refused', async () => {
   await setup()
   const { first, second } = seed()
   const t = ok(await gmail.callTool('get_thread', { threadId: thread(first) }))
@@ -228,7 +231,7 @@ test('filters are not available for app-password accounts', async () => {
   }
 })
 
-test('list_accounts and "all" keep app-password and Google accounts apart', async () => {
+test('list_accounts shows each method and never the app password', async () => {
   const base = JSON.parse(googleAccounts([['g@example.com', 'rt-g']], 'g@example.com'))
   base.accounts.push({ email: EMAIL, method: 'app-password', appPassword: PASSWORD, addedAt: '2026-12-11T00:00:00Z' })
   await setup({ env: { GMAIL_ACCOUNTS: JSON.stringify(base) } })
@@ -244,4 +247,98 @@ test('list_accounts and "all" keep app-password and Google accounts apart', asyn
   assert.doesNotMatch(JSON.stringify(listed), new RegExp(PASSWORD))
   const one = ok(await gmail.callTool('search_threads', { account: EMAIL, query: 'from:alice' }))
   assert.equal(one.threads.length, 1)
+})
+
+test('sending a draft returns the sent copy, not the draft that shares its Message-ID', async () => {
+  // The first lookup runs before Gmail files the sent copy, while the draft still holds the same Message-ID.
+  await setup({ smtpOptions: { fileAfterMs: 40 }, lookupMs: 30 })
+  const draft = store.add({ raw: message({ to: 'zed@example.com', subject: 'Draft from the web', messageId: '<web-draft@example.com>' }), labels: ['\\Draft'], flags: ['\\Draft'] })
+  const sent = ok(await gmail.callTool('send_message', { draftId: hex(draft) }))
+  assert.notEqual(sent.id, hex(draft))
+  assert.ok(sent.labelIds.includes('SENT'))
+  assert.ok(!sent.labelIds.includes('DRAFT'))
+  assert.equal(store.messages.filter((m) => m.labels.has('\\Draft')).length, 0)
+})
+
+test('labels Gmail sends without quotes, even with "[", keep the row intact', async () => {
+  assert.deepEqual(parseTokens(Buffer.from('1 FETCH (X-GM-LABELS (a[b c) UID 5)')), ['1', 'FETCH', ['X-GM-LABELS', ['a[b', 'c'], 'UID', '5']])
+  assert.deepEqual(parseTokens(Buffer.from('1 FETCH (BODY[HEADER.FIELDS (FROM)] NIL)')), ['1', 'FETCH', ['BODY[HEADER.FIELDS (FROM)]', null]])
+  await setup()
+  store.userLabels.push('Q[3')
+  const m = store.add({ raw: message({ subject: 'Quarter', messageId: '<q@x>' }), labels: ['\\Inbox', 'Q[3'] })
+  const got = ok(await gmail.callTool('get_message', { messageId: hex(m), messageFormat: 'MINIMAL' }))
+  assert.ok(got.labelIds.includes('Q[3'))
+})
+
+test('withoutBcc drops every Bcc header, in any spelling, and never touches the body', () => {
+  const raw = ['To: a@x.com', 'Bcc : hidden@x.com,', ' more@x.com', 'BCC: also@x.com', 'Subject: s', '', 'Bcc: this line is body text', ''].join('\r\n')
+  assert.equal(withoutBcc(raw), ['To: a@x.com', 'Subject: s', '', 'Bcc: this line is body text', ''].join('\r\n'))
+})
+
+test('a MIME part without headers keeps its body', () => {
+  const raw = ['Content-Type: multipart/mixed; boundary="b"', '', '--b', '', 'Plain part with no headers', '--b--', ''].join('\r\n')
+  assert.equal(bodiesOf(parseMessage(Buffer.from(raw))).text, 'Plain part with no headers')
+})
+
+test('a large literal arriving in small chunks is joined once, not per chunk', () => {
+  const conn = new ImapConnection({ host: 'unused', port: 0 })
+  const body = Buffer.alloc(8 * 1024 * 1024, 0x61)
+  const data = Buffer.concat([Buffer.from(`* 1 FETCH (UID 1 BODY[] {${body.length}}\r\n`), body, Buffer.from(')\r\n')])
+  const started = performance.now()
+  for (let i = 0; i < data.length; i += 16 * 1024) conn.onData(data.subarray(i, i + 16 * 1024))
+  const took = performance.now() - started
+  assert.equal(conn.units.length, 1)
+  assert.equal(parseTokens(conn.units[0].subarray(2))[2][3].length, body.length)
+  assert.ok(took < 1500, `took ${Math.round(took)} ms`)
+})
+
+test("Gmail's BYE reason is passed on instead of a network error", async () => {
+  await setup({ imapOptions: { byeOn: 'LIST' } })
+  const text = fail(await gmail.callTool('list_labels', {}))
+  assert.match(text, /Temporary System Problem/)
+  assert.doesNotMatch(text, /Couldn't reach/)
+})
+
+test('an SMTP reply with no text after its code still completes', async () => {
+  await setup({ smtpOptions: { bareReplies: true } })
+  ok(await gmail.callTool('send_message', { to: ['a@example.com'], body: 'x' }))
+  assert.equal(store.sent.length, 1)
+})
+
+test('two app-password accounts stay apart: own login, own mail, ids not shared', async () => {
+  const other = new MailStore({ user: 'second@example.com', password: 'efghefghefghefgh' })
+  other.nextId = 0x19d0000000000000n // Gmail ids are unique across accounts
+  store = new MailStore({ user: EMAIL, password: PASSWORD })
+  imap = await startFakeImap([store, other])
+  smtp = await startFakeSmtp([store, other])
+  const accounts = [
+    { email: EMAIL, method: 'app-password', appPassword: PASSWORD, addedAt: '2026-12-11T00:00:00Z' },
+    { email: 'second@example.com', method: 'app-password', appPassword: 'efgh efgh efgh efgh', addedAt: '2026-12-11T00:00:00Z' }
+  ]
+  gmail = createGmailServer({ env: { GMAIL_ACCOUNTS: JSON.stringify({ v: 1, default: EMAIL, accounts }) }, imap, smtp, sentLookupDelayMs: 5 })
+  open.push(imap, smtp, gmail)
+  const mine = store.add({ raw: message({ subject: 'Mine', messageId: '<mine@x>' }) })
+  other.add({ raw: message({ subject: 'Theirs', messageId: '<theirs@x>' }) })
+  const second = (await gmail.callTool('search_threads', { account: 'second@example.com' })).structuredContent
+  assert.equal(second.account, 'second@example.com')
+  assert.deepEqual(second.threads.map((t) => t.messages[0].subject), ['Theirs'])
+  assert.match(fail(await gmail.callTool('get_message', { account: 'second@example.com', messageId: hex(mine) })), /No message .* in this account/)
+  await gmail.callTool('send_message', { account: 'second@example.com', to: ['a@example.com'], body: 'hi' })
+  assert.equal(other.sent.length, 1)
+  assert.equal(store.sent.length, 0)
+})
+
+test('"all" fans out over Google and app-password accounts and tags each thread', async () => {
+  await setup()
+  seed()
+  const google = await startFakeGoogle()
+  open.push(google)
+  const base = JSON.parse(googleAccounts([['g@example.com', 'rt-g']], 'g@example.com'))
+  base.accounts.push({ email: EMAIL, method: 'app-password', appPassword: PASSWORD, addedAt: '2026-12-11T00:00:00Z' })
+  const mixed = createGmailServer({ env: { GMAIL_ACCOUNTS: JSON.stringify(base) }, ...google.urls, imap, smtp, sentLookupDelayMs: 5 })
+  open.push(mixed)
+  const merged = (await mixed.callTool('search_threads', { account: 'all', query: 'from:alice' })).structuredContent
+  assert.equal(merged.errors, undefined)
+  assert.deepEqual([...new Set(merged.threads.map((t) => t.account))].sort(), [EMAIL, 'g@example.com'])
+  assert.ok(merged.nextPageTokens['g@example.com'])
 })

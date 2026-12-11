@@ -87,7 +87,15 @@ export class MailStore {
     const text = m.raw.toLowerCase()
     const headers = readHeaders(m.raw.slice(0, m.raw.indexOf('\r\n\r\n')))
     const get = (n) => (headers.find((h) => h.name.toLowerCase() === n)?.value ?? '').toLowerCase()
-    return terms.every((term) => {
+    return terms.every((raw) => {
+      const negate = raw.startsWith('-')
+      const term = negate ? raw.slice(1) : raw
+      return negate !== this.matchTerm(m, term, text, get)
+    })
+  }
+
+  matchTerm(m, term, text, get) {
+    {
       const [op, ...rest] = term.split(':')
       const value = rest.join(':').replace(/^"|"$/g, '').toLowerCase()
       if (!rest.length) return text.includes(term.toLowerCase())
@@ -98,8 +106,9 @@ export class MailStore {
       if (op === 'is' && value === 'starred') return m.flags.has('\\Flagged')
       if (op === 'label') return m.labels.has(value) || [...m.labels].some((l) => l.toLowerCase() === value)
       if (op === 'rfc822msgid') return get('message-id').replace(/[<>]/g, '') === value
+      if (op === 'in' && value === 'drafts') return m.labels.has('\\Draft')
       return text.includes(term.toLowerCase())
-    })
+    }
   }
 }
 
@@ -112,8 +121,11 @@ const imapDate = (d) => {
 const decodeLabel = (label) => (label === 'Caf&AOk-' ? 'Café' : label)
 const encodeLabel = (label) => (label === 'Café' ? 'Caf&AOk-' : label)
 
-export async function startFakeImap(store, { imapDisabled = false, greeting = '* OK Gimap ready' } = {}) {
+/** `stores`: one MailStore, or several (one per login) to check that accounts stay apart. */
+export async function startFakeImap(stores, { imapDisabled = false, greeting = '* OK Gimap ready', byeOn } = {}) {
+  const all = Array.isArray(stores) ? stores : [stores]
   const server = track(net.createServer((socket) => {
+    let store = all[0]
     let buffer = Buffer.alloc(0)
     let acked = 0
     let selected
@@ -164,11 +176,16 @@ export async function startFakeImap(store, { imapDisabled = false, greeting = '*
       }
       if (command === 'LOGIN') {
         if (imapDisabled) return no('[ALERT] Your account is not enabled for IMAP use. Please visit your Gmail settings page and enable your account for IMAP access. (Failure)')
+        store = all.find((s) => s.user === args[0]) ?? all[0]
         if (args[0] !== store.user || args[1] !== store.password) return no('[AUTHENTICATIONFAILED] Invalid credentials (Failure)')
         loggedIn = true
         return ok(`[CAPABILITY IMAP4rev1 UIDPLUS MOVE X-GM-EXT-1] ${store.user} authenticated (Success)`)
       }
       if (!loggedIn) return send(`${tag} BAD not logged in`)
+      if (byeOn === command) {
+        send('* BYE [UNAVAILABLE] Temporary System Problem')
+        return socket.end()
+      }
       if (command === 'NOOP') return ok()
       if (command === 'LIST') {
         for (const box of BOXES) send(`* LIST (${box.flags.join(' ')}) "/" ${q(box.name)}`)
@@ -241,7 +258,8 @@ export async function startFakeImap(store, { imapDisabled = false, greeting = '*
             if (item === 'UID') parts.push(`UID ${m.uid}`)
             else if (item === 'X-GM-MSGID') parts.push(`X-GM-MSGID ${m.msgid}`)
             else if (item === 'X-GM-THRID') parts.push(`X-GM-THRID ${m.thrid}`)
-            else if (item === 'X-GM-LABELS') parts.push(`X-GM-LABELS (${[...m.labels].map((l) => (l.startsWith('\\') ? l : q(encodeLabel(l)))).join(' ')})`)
+            // Like Gmail: atoms go bare (even with "["), anything with spaces or quotes is quoted.
+            else if (item === 'X-GM-LABELS') parts.push(`X-GM-LABELS (${[...m.labels].map((l) => (/^[\\\w\[\]&.-]+$/.test(encodeLabel(l)) ? encodeLabel(l) : q(encodeLabel(l)))).join(' ')})`)
             else if (item === 'FLAGS') parts.push(`FLAGS (${[...m.flags].join(' ')})`)
             else if (item === 'INTERNALDATE') parts.push(`INTERNALDATE "${imapDate(m.date)}"`)
             else if (item === 'RFC822.SIZE') parts.push(`RFC822.SIZE ${Buffer.byteLength(m.raw)}`)
@@ -310,8 +328,10 @@ export async function startFakeImap(store, { imapDisabled = false, greeting = '*
   return { host: '127.0.0.1', port: server.address().port, secure: false, close: () => closeServer(server) }
 }
 
-export async function startFakeSmtp(store, { refuse = false } = {}) {
+export async function startFakeSmtp(stores, { refuse = false, fileAfterMs = 0, bareReplies = false } = {}) {
+  const all = Array.isArray(stores) ? stores : [stores]
   const server = track(net.createServer((socket) => {
+    let store = all[0]
     let buffer = ''
     let inData = false
     let envelope = { from: undefined, recipients: [] }
@@ -333,9 +353,12 @@ export async function startFakeSmtp(store, { refuse = false } = {}) {
           buffer = buffer.slice(end + 5)
           inData = false
           store.sent.push({ ...envelope, data })
-          store.add({ raw: `${data}\r\n`, labels: ['\\Sent'], flags: ['\\Seen'] })
+          // Real Gmail files the sent copy a moment after accepting the message.
+          const file = () => store.add({ raw: `${data}\r\n`, labels: ['\\Sent'], flags: ['\\Seen'] })
+          if (fileAfterMs) setTimeout(file, fileAfterMs)
+          else file()
           envelope = { from: undefined, recipients: [] }
-          send('250 2.0.0 OK queued')
+          send(bareReplies ? '250' : '250 2.0.0 OK queued')
           continue
         }
         const crlf = buffer.indexOf('\r\n')
@@ -348,6 +371,7 @@ export async function startFakeSmtp(store, { refuse = false } = {}) {
           send('250 AUTH LOGIN PLAIN')
         } else if (verb === 'AUTH') {
           const [, user, password] = Buffer.from(line.split(' ')[2] ?? '', 'base64').toString('utf8').split('\0')
+          store = all.find((s) => s.user === user) ?? all[0]
           if (refuse || user !== store.user || password !== store.password) {
             send('535-5.7.8 Username and Password not accepted. For more information, go to')
             send('535 5.7.8  https://support.google.com/mail/?p=BadCredentials')

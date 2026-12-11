@@ -43,12 +43,12 @@ export async function sendMail({ host, port, secure = true, user, password, from
   const settle = () => {
     for (;;) {
       // A reply is complete at a line "NNN text" (a space after the code, not a dash).
-      const match = /(^|\r\n)(\d{3}) [^\r\n]*\r\n/.exec(buffer)
+      const match = /(^|\r\n)(\d{3})(?: [^\r\n]*)?\r\n/.exec(buffer)
       if (!match) return
       const end = match.index + match[0].length
       const text = buffer.slice(0, end).trim()
       buffer = buffer.slice(end)
-      const reply = { code: Number(match[2]), text: text.split('\r\n').map((l) => l.slice(4)).join(' ') }
+      const reply = { code: Number(match[2]), text: text.split('\r\n').map((l) => l.slice(4)).join(' ').trim() }
       const waiter = waiters.shift()
       if (waiter) waiter.resolve(reply)
       else replies.push(reply)
