@@ -42,7 +42,14 @@ const lastSent = () => {
   const sent = fake.state.sent.at(-1)
   return { ...sent, mime: Buffer.from(sent.raw, 'base64url').toString('utf8') }
 }
-const headerOf = (mime, name) => mime.split('\r\n\r\n')[0].split('\r\n').find((l) => l.toLowerCase().startsWith(`${name.toLowerCase()}:`))?.slice(name.length + 1).trim()
+const headerOf = (mime, name) =>
+  mime
+    .split('\r\n\r\n')[0]
+    .replace(/\r\n /g, ' ')
+    .split('\r\n')
+    .find((l) => l.toLowerCase().startsWith(`${name.toLowerCase()}:`))
+    ?.slice(name.length + 1)
+    .trim()
 const decodeParts = (mime) =>
   [...mime.matchAll(/Content-Transfer-Encoding: base64\r\n(?:[^\r\n]+\r\n)*\r\n([A-Za-z0-9+/=\r\n]+?)(?:\r\n--|$)/g)].map((m) => Buffer.from(m[1].replace(/\r\n/g, ''), 'base64').toString('utf8'))
 
@@ -129,7 +136,7 @@ test('reply threads correctly and reply-all leaves out your own address', async 
   assert.ok(!one.isError, one.content[0].text)
   let sent = lastSent()
   assert.equal(sent.threadId, 'thread-9')
-  assert.equal(headerOf(sent.mime, 'To'), 'Alice <alice@example.com>')
+  assert.equal(headerOf(sent.mime, 'To'), 'alice@example.com')
   assert.equal(headerOf(sent.mime, 'Cc'), undefined)
   assert.equal(headerOf(sent.mime, 'Subject'), 'Re: Budget')
   assert.equal(headerOf(sent.mime, 'In-Reply-To'), '<orig-1@mail.example.com>')
@@ -137,7 +144,7 @@ test('reply threads correctly and reply-all leaves out your own address', async 
 
   await gmail.callTool('reply', { messageId: 'orig-1', body: 'Thanks all', replyAll: true, includeSignature: true })
   sent = lastSent()
-  assert.equal(headerOf(sent.mime, 'Cc'), '"Bob, B." <bob@example.com>, carol@example.com')
+  assert.equal(headerOf(sent.mime, 'Cc'), 'bob@example.com, carol@example.com')
   assert.deepEqual(decodeParts(sent.mime), ['Thanks all\n\n-- \nMe'])
 
   assert.match((await gmail.callTool('reply', { messageId: 'orig-1' })).content[0].text, /Write the reply/)
@@ -168,4 +175,107 @@ test('a Gmail REST failure is explained with the account', async () => {
   const text = (await gmail.callTool('send_message', { to: ['a@example.com'], body: 'x' })).content[0].text
   assert.match(text, /The Gmail API is turned off/)
   assert.match(text, /me@example\.com/)
+})
+
+test('long headers are folded and long non-ASCII subjects split into short encoded words', () => {
+  const references = Array.from({ length: 40 }, (_, i) => `<message-${i}-abcdefghij@mail.example.com>`).join(' ')
+  const subject = 'Grüße aus München und überall sonst, ein sehr langer Betreff für den Test'
+  const mime = buildMime({ to: 'a@example.com', subject, text: 'x', references })
+  const head = mime.split('\r\n\r\n')[0]
+  assert.ok(head.split('\r\n').every((line) => line.length <= 78), head)
+  assert.equal(headerOf(mime, 'References'), references)
+  const words = headerOf(mime, 'Subject').split(' ')
+  assert.ok(words.every((w) => w.length <= 75))
+  const decoded = words.map((w) => Buffer.from(w.match(/^=\?UTF-8\?B\?(.*)\?=$/)[1], 'base64').toString('utf8')).join('')
+  assert.equal(decoded, subject)
+})
+
+test('an HTML-only message with a signature keeps its text in the plain part', async () => {
+  const gmail = await start()
+  await gmail.callTool('send_message', { to: ['a@example.com'], htmlBody: '<p>Hello <b>there</b></p>', includeSignature: true })
+  const [plain, html] = decodeParts(lastSent().mime)
+  assert.equal(plain, 'Hello there\n\n-- \nMe')
+  assert.equal(html, '<p>Hello <b>there</b></p><br><br><div class="gmail_signature"><b>Me</b></div>')
+})
+
+test('reply takes plain addresses from decoded headers', async () => {
+  const gmail = await start()
+  fake.state.messages['orig-2'] = {
+    id: 'orig-2',
+    threadId: 'thread-2',
+    payload: {
+      headers: [
+        { name: 'From', value: 'Müller, Jürgen <j@example.com>' },
+        { name: 'To', value: 'me@example.com' },
+        { name: 'Subject', value: 'Hallo' }
+      ]
+    }
+  }
+  await gmail.callTool('reply', { messageId: 'orig-2', body: 'Danke', replyAll: true })
+  const sent = lastSent()
+  assert.equal(headerOf(sent.mime, 'To'), 'j@example.com')
+  assert.equal(headerOf(sent.mime, 'Cc'), undefined)
+})
+
+test('send_message in a thread skips drafts when picking the message to answer', async () => {
+  const gmail = await start()
+  fake.state.threadMessages = [{ id: 'orig-1', labelIds: ['INBOX'] }, { id: 'draft-1', labelIds: ['DRAFT'] }]
+  await gmail.callTool('send_message', { to: ['alice@example.com'], body: 'Any news?', replyThreadId: 'thread-9' })
+  assert.equal(headerOf(lastSent().mime, 'In-Reply-To'), '<orig-1@mail.example.com>')
+})
+
+test('forward keeps the original inline images and numbers new ones from att0', async () => {
+  const gmail = await start()
+  fake.state.messages['orig-3'] = {
+    id: 'orig-3',
+    threadId: 'thread-3',
+    payload: {
+      mimeType: 'multipart/related',
+      headers: [
+        { name: 'From', value: 'alice@example.com' },
+        { name: 'Subject', value: 'Logo' }
+      ],
+      parts: [
+        { mimeType: 'text/html', headers: [{ name: 'Content-Type', value: 'text/html; charset=UTF-8' }], body: { data: b64('<img src="cid:logo@x">') } },
+        {
+          mimeType: 'image/png',
+          filename: 'logo.png',
+          headers: [
+            { name: 'Content-ID', value: '<logo@x>' },
+            { name: 'Content-Disposition', value: 'inline; filename="logo.png"' }
+          ],
+          body: { attachmentId: 'att-logo' }
+        },
+        { mimeType: 'application/pdf', filename: 'a.pdf', headers: [{ name: 'Content-Disposition', value: 'attachment' }], body: { attachmentId: 'att-pdf' } }
+      ]
+    }
+  }
+  await gmail.callTool('forward', {
+    messageId: 'orig-3',
+    to: ['dan@example.com'],
+    htmlBody: '<img src="cid:att0">',
+    attachments: [{ content: Buffer.from('PNG').toString('base64'), filename: 'new.png', mimeType: 'image/png', inline: true }]
+  })
+  const mime = lastSent().mime
+  assert.match(mime, /filename="logo.png"\r\nContent-ID: <logo@x>/)
+  assert.match(mime, /Content-Disposition: inline; filename="new.png"\r\nContent-ID: <att0>/)
+  assert.match(mime, /Content-Disposition: attachment; filename="a.pdf"\r\n\r\n/)
+})
+
+test('forward decodes the original text in its own charset', async () => {
+  const gmail = await start()
+  fake.state.messages['orig-4'] = {
+    id: 'orig-4',
+    threadId: 'thread-4',
+    payload: {
+      mimeType: 'text/plain',
+      headers: [
+        { name: 'Content-Type', value: 'text/plain; charset="ISO-8859-1"' },
+        { name: 'Subject', value: 'Café' }
+      ],
+      body: { data: Buffer.from([0x43, 0x61, 0x66, 0xe9]).toString('base64url') }
+    }
+  }
+  await gmail.callTool('forward', { messageId: 'orig-4', to: ['dan@example.com'] })
+  assert.match(decodeParts(lastSent().mime)[0], /Café$/)
 })

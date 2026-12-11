@@ -172,18 +172,47 @@ test('Google failures from the MCP server are explained', async () => {
       },
       search_threads: { status: 403, text: 'Request had insufficient authentication scopes.' },
       create_filter: { status: 429, text: 'Quota exceeded.' },
-      get_thread: { status: 200, text: 'Thread not found.' }
+      get_thread: { status: 200, text: 'Thread not found.' },
+      get_message: { status: 200, text: 'Attachment is over your storage quota; it is disabled for preview.' }
     }
   })
   const gmail = server({ GMAIL_ACCOUNTS: TWO })
   const disabled = errorText(await gmail.callTool('list_labels', {}))
   assert.match(disabled, /Gmail MCP API is turned off/)
   assert.match(disabled, /project=42/)
-  assert.match(errorText(await gmail.callTool('search_threads', {})), /press Sign in again/)
+  assert.match(errorText(await gmail.callTool('search_threads', {})), /didn't give Mousse the permission this needs .*allow everything Google asks for\.$/)
   assert.match(errorText(await gmail.callTool('create_filter', { criteria: {}, action: {} })), /used up/)
   const plain = errorText(await gmail.callTool('get_thread', { threadId: 'x' }))
   assert.match(plain, /Thread not found\./)
   assert.match(plain, /home@example\.com/)
+  const ordinary = errorText(await gmail.callTool('get_message', { messageId: 'x' }))
+  assert.match(ordinary, /storage quota; it is disabled for preview/)
+  assert.doesNotMatch(ordinary, /used up|turned off/)
+})
+
+test('an SSE answer on a stream the server leaves open still comes back', async () => {
+  await fresh({ sseKeepOpen: true })
+  const merged = data(await server({ GMAIL_ACCOUNTS: TWO }).callTool('search_threads', {}))
+  assert.equal(merged.threads[0].id, 'rt-home-t1')
+})
+
+test('calls that race on an ended session share one new session', async () => {
+  await fresh()
+  const gmail = server({ GMAIL_ACCOUNTS: TWO })
+  data(await gmail.callTool('list_labels', {}))
+  fake.state.staleSessions.add('session-1')
+  const results = await Promise.all([gmail.callTool('list_labels', {}), gmail.callTool('get_thread', { threadId: 'a' }), gmail.callTool('get_thread', { threadId: 'b' })])
+  for (const result of results) assert.equal(data(result).owner, 'rt-home')
+  assert.equal(fake.state.sessions, 2)
+})
+
+test('older settings: the default account still works when the profile lookup fails', async () => {
+  await fresh({ restFailures: { '/profile': { status: 403, body: { error: { message: 'Gmail API has not been used in project 1 before or it is disabled.' } } } } })
+  const gmail = server({ GMAIL_CLIENT_ID: 'id', GMAIL_CLIENT_SECRET: 'secret', GMAIL_REFRESH_TOKEN: 'rt-legacy' })
+  const out = data(await gmail.callTool('list_labels', {}))
+  assert.equal(out.owner, 'rt-legacy')
+  assert.equal(out.account, 'default')
+  assert.match(errorText(await gmail.callTool('list_labels', { account: 'legacy@example.com' })), /Gmail API is turned off/)
 })
 
 test('older single-account settings work, with the email read from the Gmail profile', async () => {
@@ -241,7 +270,7 @@ test('stdio: initialize, list and call over JSON lines', async () => {
   input.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
   input.write('{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_accounts","arguments":{}}}\n')
   input.write('not json\n')
-  await new Promise((resolve) => setTimeout(resolve, 50))
+  while (text.trim().split('\n').length < 3) await new Promise((resolve) => setTimeout(resolve, 5))
   input.end()
   const lines = text.trim().split('\n').map((l) => JSON.parse(l))
   assert.equal(lines.length, 3)

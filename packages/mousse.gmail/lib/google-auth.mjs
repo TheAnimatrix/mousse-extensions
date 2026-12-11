@@ -47,7 +47,8 @@ export class TokenStore {
           client_secret: account.clientSecret,
           refresh_token: account.refreshToken,
           grant_type: 'refresh_token'
-        })
+        }),
+        signal: AbortSignal.timeout(30_000)
       })
     } catch (err) {
       throw unreachable(account.email, err)

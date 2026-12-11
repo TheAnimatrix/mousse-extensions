@@ -3,6 +3,7 @@
 // none), reads plain JSON and SSE answers, refreshes the token once on 401 and starts a new session once on 404.
 
 export const PROTOCOL_VERSION = '2025-06-18'
+export const REQUEST_TIMEOUT_MS = 90_000
 
 /** Reads JSON-RPC messages from an SSE body and returns the answer to `id`. */
 export function readSse(body, id) {
@@ -35,7 +36,8 @@ export class McpHttpClient {
   /**
    * @param {{ url: string, getToken: (opts?: { force?: boolean }) => Promise<string>, fetch?: typeof fetch, clientInfo?: object }} opts
    */
-  constructor({ url, getToken, fetch = globalThis.fetch, clientInfo = { name: 'mousse-gmail', version: '2.0.0' } }) {
+  constructor({ url, getToken, fetch = globalThis.fetch, clientInfo = { name: 'mousse-gmail', version: '2.0.0' }, timeoutMs = REQUEST_TIMEOUT_MS }) {
+    this.timeoutMs = timeoutMs
     this.url = url
     this.getToken = getToken
     this.fetch = fetch
@@ -52,23 +54,29 @@ export class McpHttpClient {
       accept: 'application/json, text/event-stream',
       authorization: `Bearer ${token}`
     }
-    if (this.sessionId) headers['mcp-session-id'] = this.sessionId
+    const sentSession = this.sessionId
+    if (sentSession) headers['mcp-session-id'] = sentSession
     if (this.protocolVersion) headers['mcp-protocol-version'] = this.protocolVersion
-    const res = await this.fetch(this.url, { method: 'POST', headers, body: JSON.stringify(payload) })
+    const signal = AbortSignal.timeout(this.timeoutMs)
+    const res = await this.fetch(this.url, { method: 'POST', headers, body: JSON.stringify(payload), signal })
     const session = res.headers.get('mcp-session-id')
     if (session) this.sessionId = session
-    const text = await res.text()
-    if (payload.id === undefined) return { status: res.status, text }
-    let message
-    if ((res.headers.get('content-type') ?? '').includes('text/event-stream')) message = readSse(text, payload.id)
-    else {
-      try {
-        message = text ? JSON.parse(text) : undefined
-      } catch {
-        message = undefined
-      }
+    if (payload.id === undefined) {
+      await res.body?.cancel().catch(() => {})
+      return { status: res.status, sentSession }
     }
-    return { status: res.status, text, message }
+    if ((res.headers.get('content-type') ?? '').includes('text/event-stream') && res.body) {
+      const { text, message } = await readSseStream(res.body, payload.id)
+      return { status: res.status, text, message, sentSession }
+    }
+    const text = await res.text()
+    let message
+    try {
+      message = text ? JSON.parse(text) : undefined
+    } catch {
+      message = undefined
+    }
+    return { status: res.status, text, message, sentSession }
   }
 
   /** Sends a request, refreshing the token once on 401. */
@@ -105,14 +113,40 @@ export class McpHttpClient {
     const failed = await this.initialize()
     if (failed) return failed
     let answer = await this.send('tools/call', { name, arguments: args })
-    if (answer.status === 404 && this.sessionId) {
-      this.sessionId = undefined
-      this.protocolVersion = undefined
-      this.ready = undefined
+    if (answer.status === 404 && answer.sentSession) {
+      // The session ended. Start one new session per stale id; a call that raced another just retries on the new one.
+      if (this.sessionId === answer.sentSession) {
+        this.sessionId = undefined
+        this.protocolVersion = undefined
+        this.ready = undefined
+      }
       const again = await this.initialize()
       if (again) return again
       answer = await this.send('tools/call', { name, arguments: args })
     }
     return answer
   }
+}
+
+/** Reads an SSE body until the answer to `id` arrives, then stops, so a stream left open doesn't hang the call. */
+export async function readSseStream(body, id) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (value) text += decoder.decode(value, { stream: true })
+      if (done) break
+      const complete = text.replace(/\r\n?/g, '\n')
+      const end = complete.lastIndexOf('\n\n')
+      if (end >= 0) {
+        const found = readSse(complete.slice(0, end), id)
+        if (found?.id === id) return { text, message: found }
+      }
+    }
+  } finally {
+    reader.cancel().catch(() => {})
+  }
+  return { text, message: readSse(text, id) }
 }

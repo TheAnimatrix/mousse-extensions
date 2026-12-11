@@ -4,8 +4,10 @@
 //
 //   node scripts/pack-extension.mjs packages/mousse.gmail [--out dir]
 //
-// - `mousse-extension.json` must sit at the folder root. The file is named <publisher>-<name>-<version>-universal.mousse-ext.
-// - Left out: test/, scripts/, node_modules/ and dotfiles. Everything else is packed, sorted by path.
+// - `mousse-extension.json` must sit at the folder root. The file is named after the manifest id and version, dots
+//   turned into dashes: mousse.gmail 2.0.0 → mousse-gmail-2.0.0-universal.mousse-ext.
+// - Left out: test/, scripts/, node_modules/, dotfiles and *.mousse-ext. Everything else is packed, sorted by path.
+// - Line endings come from the checkout: .gitattributes keeps packages/ at LF on every platform.
 // - Entries are stored uncompressed with a fixed 1980-01-01 timestamp, so the bytes don't depend on the zlib build.
 // - Files under bin/ get mode 0755, all others 0644, whatever the checkout says.
 import { createHash } from 'node:crypto'
@@ -32,7 +34,7 @@ export function listFiles(root) {
   const out = []
   const walk = (dir, top) => {
     for (const name of readdirSync(dir)) {
-      if (name.startsWith('.')) continue
+      if (name.startsWith('.') || name.endsWith('.mousse-ext')) continue
       const path = join(dir, name)
       const stat = statSync(path)
       if (stat.isDirectory()) {
@@ -105,9 +107,9 @@ export function packExtension(dir) {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('pack-extension.mjs')) {
   const args = process.argv.slice(2)
-  const dir = args.find((a) => !a.startsWith('--'))
   const outIndex = args.indexOf('--out')
   const outDir = outIndex >= 0 ? args[outIndex + 1] : '.'
+  const dir = args.find((a, i) => !a.startsWith('--') && !(outIndex >= 0 && i === outIndex + 1))
   if (!dir) {
     console.error('Usage: node scripts/pack-extension.mjs <extension folder> [--out dir]')
     process.exit(2)

@@ -7,10 +7,12 @@ import { sameEmail } from './accounts.mjs'
 
 export const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me'
 const MAX_BYTES = 25 * 1024 * 1024
+export const REQUEST_TIMEOUT_MS = 60_000
 
 export class GmailRest {
-  constructor({ tokens, fetch = globalThis.fetch, base = GMAIL_API, boundary } = {}) {
+  constructor({ tokens, fetch = globalThis.fetch, base = GMAIL_API, boundary, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
     this.tokens = tokens
+    this.timeoutMs = timeoutMs
     this.fetch = fetch
     this.base = base
     this.boundary = boundary
@@ -26,7 +28,8 @@ export class GmailRest {
       this.fetch(url, {
         method,
         headers: { authorization: `Bearer ${await this.tokens.get(account, { force })}`, ...(body ? { 'content-type': 'application/json' } : {}) },
-        body: body ? JSON.stringify(body) : undefined
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(this.timeoutMs)
       })
     let res
     try {
@@ -36,7 +39,12 @@ export class GmailRest {
       if (err instanceof GmailError) throw err
       throw unreachable(account.email, err)
     }
-    const text = await res.text()
+    let text
+    try {
+      text = await res.text()
+    } catch (err) {
+      throw unreachable(account.email, err)
+    }
     let data = {}
     try {
       data = text ? JSON.parse(text) : {}
@@ -72,8 +80,9 @@ export class GmailRest {
     if (!args.includeSignature) return parts
     const signature = await this.signature(account)
     if (!signature) return parts
+    const base = parts.text || (parts.html ? htmlToText(parts.html) : '')
     return {
-      text: `${parts.text ?? ''}\n\n-- \n${htmlToText(signature)}`,
+      text: `${base}\n\n-- \n${htmlToText(signature)}`,
       html: parts.html !== undefined ? `${parts.html}<br><br><div class="gmail_signature">${signature}</div>` : undefined
     }
   }
@@ -135,7 +144,7 @@ export class GmailRest {
 
   async lastMessageId(account, threadId) {
     const thread = await this.request(account, `/threads/${encodeURIComponent(threadId)}`, { query: { format: 'minimal' } })
-    const messages = thread.messages ?? []
+    const messages = (thread.messages ?? []).filter((m) => !(m.labelIds ?? []).some((l) => l === 'DRAFT' || l === 'TRASH'))
     if (!messages.length) throw new GmailError(`Thread ${threadId} has no messages to reply to.`, { code: 'bad_input' })
     return messages[messages.length - 1].id
   }
@@ -147,14 +156,14 @@ export class GmailRest {
     this.checkSize(attachments)
     const original = await this.metadata(account, args.messageId, ['From', 'Reply-To', 'To', 'Cc', 'Subject', 'Message-ID', 'References'])
     const own = (address) => sameEmail(bareAddress(address), account.email)
-    let to = args.to?.length ? args.to : splitAddresses(header(original, 'Reply-To') || header(original, 'From'))
+    let to = args.to?.length ? args.to : addressesOf(header(original, 'Reply-To') || header(original, 'From'))
     let cc = args.cc
-    if (to.every(own)) to = splitAddresses(header(original, 'To')) // replying to a message you sent: go to its recipients
+    if (!args.to?.length && to.every(own)) to = addressesOf(header(original, 'To')) // replying to a message you sent: go to its recipients
     if (args.replyAll && !args.cc?.length) {
       const taken = new Set(to.map((a) => bareAddress(a).toLowerCase()))
-      cc = [...splitAddresses(header(original, 'To')), ...splitAddresses(header(original, 'Cc'))].filter((address) => {
-        const bare = bareAddress(address).toLowerCase()
-        if (!bare || own(address) || taken.has(bare)) return false
+      cc = [...addressesOf(header(original, 'To')), ...addressesOf(header(original, 'Cc'))].filter((address) => {
+        const bare = address.toLowerCase()
+        if (own(address) || taken.has(bare)) return false
         taken.add(bare)
         return true
       })
@@ -186,9 +195,17 @@ export class GmailRest {
     const fetched = []
     for (const file of files) {
       const data = file.data ?? (await this.request(account, `/messages/${encodeURIComponent(args.messageId)}/attachments/${encodeURIComponent(file.attachmentId)}`)).data
-      fetched.push({ content: Buffer.from(data ?? '', 'base64url'), filename: file.filename, mimeType: file.mimeType })
+      fetched.push({
+        content: Buffer.from(data ?? '', 'base64url'),
+        filename: file.filename,
+        mimeType: file.mimeType,
+        inline: Boolean(file.contentId),
+        contentId: file.contentId
+      })
     }
-    const attachments = [...fetched, ...(args.attachments ?? [])]
+    // New inline images use cid:attN by their place in args.attachments; the original's keep their own Content-ID.
+    const added = (args.attachments ?? []).map((a, i) => ({ ...a, contentId: `att${i}` }))
+    const attachments = [...fetched, ...added]
     this.checkSize(attachments)
     const facts = [
       ['From', header(original, 'From')],
@@ -231,6 +248,12 @@ export const reSubject = (subject) => {
   return /^re:/i.test(s) ? s : `Re: ${s}`
 }
 
+/** Plain email addresses from a decoded address header; display names are dropped, so nothing needs re-encoding. */
+export const addressesOf = (value) =>
+  splitAddresses(value)
+    .map(bareAddress)
+    .filter((address) => /^[^\s@<>",]+@[^\s@<>",]+$/.test(address))
+
 export const bareAddress = (address) => {
   const value = String(address ?? '').trim()
   return (value.match(/<([^>]+)>/)?.[1] ?? value).trim()
@@ -262,9 +285,17 @@ function readBody(payload) {
   const walk = (part) => {
     if (!part) return
     if (part.filename && (part.body?.attachmentId || part.body?.data)) {
-      files.push({ filename: part.filename, mimeType: part.mimeType, attachmentId: part.body.attachmentId, data: part.body.attachmentId ? undefined : part.body.data })
+      const contentId = header(part, 'Content-ID')?.replace(/^\s*<|>\s*$/g, '')
+      const inline = contentId && !/^\s*attachment/i.test(header(part, 'Content-Disposition') ?? '')
+      files.push({
+        filename: part.filename,
+        mimeType: part.mimeType,
+        attachmentId: part.body.attachmentId,
+        data: part.body.attachmentId ? undefined : part.body.data,
+        contentId: inline ? contentId : undefined
+      })
     } else if (part.body?.data) {
-      const decoded = Buffer.from(part.body.data, 'base64url').toString('utf8')
+      const decoded = decodeText(Buffer.from(part.body.data, 'base64url'), header(part, 'Content-Type'))
       if (part.mimeType === 'text/plain' && !text) text = decoded
       else if (part.mimeType === 'text/html' && !html) html = decoded
     }
@@ -272,4 +303,17 @@ function readBody(payload) {
   }
   walk(payload)
   return { text, html, files }
+}
+
+/** Decodes a text part in its own charset (Gmail hands back the part's original bytes); UTF-8 when unknown. */
+export function decodeText(bytes, contentType) {
+  const charset = /charset="?([^";\s]+)"?/i.exec(contentType ?? '')?.[1]
+  if (charset) {
+    try {
+      return new TextDecoder(charset).decode(bytes)
+    } catch {
+      // unknown label: fall through to UTF-8
+    }
+  }
+  return bytes.toString('utf8')
 }

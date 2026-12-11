@@ -4,10 +4,38 @@ import { randomBytes } from 'node:crypto'
 const oneLine = (value) => String(value ?? '').replace(/[\r\n]+/g, ' ').trim()
 const isAscii = (value) => /^[\x20-\x7e]*$/.test(value)
 
-/** RFC 2047 encoded-word for headers that aren't plain ASCII. */
+/**
+ * RFC 2047 encoded-words for headers that aren't plain ASCII. Long values are split into several words of at most
+ * 39 bytes each (whole characters only, so a word with its header name fits in 78 characters), separated by folding whitespace.
+ */
 export const encodeHeader = (value) => {
   const clean = oneLine(value)
-  return isAscii(clean) ? clean : `=?UTF-8?B?${Buffer.from(clean, 'utf8').toString('base64')}?=`
+  if (isAscii(clean)) return clean
+  const words = []
+  let chunk = ''
+  for (const ch of clean) {
+    if (chunk && Buffer.byteLength(chunk + ch, 'utf8') > 39) {
+      words.push(chunk)
+      chunk = ''
+    }
+    chunk += ch
+  }
+  if (chunk) words.push(chunk)
+  return words.map((w) => `=?UTF-8?B?${Buffer.from(w, 'utf8').toString('base64')}?=`).join('\r\n ')
+}
+
+/** A header line folded at spaces so no line passes 78 characters where a space allows it (RFC 5322 2.2.3). */
+export function foldHeader(name, value) {
+  const out = []
+  let line = `${name}:`
+  for (const word of String(value).split(/(?<=\S) (?=\S)|\r\n /)) {
+    if (line.length + 1 + word.length > 78 && line.length > name.length + 1) {
+      out.push(line)
+      line = ` ${word}`
+    } else line += ` ${word}`
+  }
+  out.push(line)
+  return out.join('\r\n')
 }
 
 const wrap76 = (base64) => base64.replace(/.{76}(?=.)/g, '$&\r\n')
@@ -32,7 +60,7 @@ function attachmentPart(attachment, index) {
   const disposition = attachment.inline ? 'inline' : 'attachment'
   const lines = [`Content-Type: ${type}${name}`, 'Content-Transfer-Encoding: base64']
   lines.push(`Content-Disposition: ${disposition}${attachment.filename ? `; ${filenameParam(attachment.filename)}` : ''}`)
-  if (attachment.inline) lines.push(`Content-ID: <att${index}>`)
+  if (attachment.inline) lines.push(`Content-ID: <${oneLine(attachment.contentId ?? `att${index}`).replace(/^<|>$/g, '')}>`)
   const bytes = Buffer.isBuffer(attachment.content) ? attachment.content : Buffer.from(String(attachment.content ?? ''), 'base64')
   return [...lines, '', base64Body(bytes)].join('\r\n')
 }
@@ -61,12 +89,12 @@ export function buildMime(message) {
   const to = list(message.to)
   const cc = list(message.cc)
   const bcc = list(message.bcc)
-  if (to.length) headers.push(`To: ${to.join(', ')}`)
-  if (cc.length) headers.push(`Cc: ${cc.join(', ')}`)
-  if (bcc.length) headers.push(`Bcc: ${bcc.join(', ')}`)
-  headers.push(`Subject: ${encodeHeader(message.subject ?? '')}`)
+  if (to.length) headers.push(foldHeader('To', to.join(', ')))
+  if (cc.length) headers.push(foldHeader('Cc', cc.join(', ')))
+  if (bcc.length) headers.push(foldHeader('Bcc', bcc.join(', ')))
+  headers.push(foldHeader('Subject', encodeHeader(message.subject ?? '')))
   if (message.inReplyTo) headers.push(`In-Reply-To: ${oneLine(message.inReplyTo)}`)
-  if (message.references) headers.push(`References: ${oneLine(message.references)}`)
+  if (message.references) headers.push(foldHeader('References', oneLine(message.references)))
   headers.push('MIME-Version: 1.0')
 
   const text = message.text ?? ''

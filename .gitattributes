@@ -1,0 +1,3 @@
+packages/** text eol=lf
+packages/**/*.png binary
+scripts/*.mjs text eol=lf

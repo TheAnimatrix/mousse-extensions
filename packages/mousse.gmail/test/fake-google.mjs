@@ -16,6 +16,9 @@ export async function startFakeGoogle(options = {}) {
     // Access tokens the MCP server treats as expired (401) once.
     expireOnce: new Set(options.expireOnce ?? []),
     dropSessionOnce: options.dropSessionOnce ?? false,
+    staleSessions: new Set(),
+    sseKeepOpen: options.sseKeepOpen ?? false,
+    threadMessages: options.threadMessages ?? [{ id: 'm-first' }, { id: 'm-last' }],
     issued: 0,
     restFailures: options.restFailures ?? {},
     messages: options.messages ?? {}
@@ -55,6 +58,10 @@ export async function startFakeGoogle(options = {}) {
         return res.end()
       }
       if (!req.headers['mcp-session-id']) return json(400, { jsonrpc: '2.0', id: rpc.id, error: { code: -32600, message: 'missing session' } })
+      if (state.staleSessions.has(req.headers['mcp-session-id'])) {
+        res.writeHead(404)
+        return res.end()
+      }
       if (state.dropSessionOnce) {
         state.dropSessionOnce = false
         res.writeHead(404)
@@ -74,6 +81,7 @@ export async function startFakeGoogle(options = {}) {
         res.write(': keep-alive\n\n')
         res.write(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/progress', params: {} })}\n\n`)
         res.write(`event: message\ndata: ${JSON.stringify(answer)}\n\n`)
+        if (state.sseKeepOpen) return undefined // like a server that never closes the stream
         return res.end()
       }
       return json(200, answer)
@@ -93,7 +101,7 @@ export async function startFakeGoogle(options = {}) {
       const attachment = path.match(/^\/messages\/([^/]+)\/attachments\/([^/]+)$/)
       if (attachment) return json(200, { data: Buffer.from('PDFDATA').toString('base64url'), size: 7 })
       const thread = path.match(/^\/threads\/([^/]+)$/)
-      if (thread) return json(200, { id: thread[1], messages: [{ id: 'm-first' }, { id: 'm-last' }] })
+      if (thread) return json(200, { id: thread[1], messages: state.threadMessages })
       const message = path.match(/^\/messages\/([^/]+)$/)
       if (message && state.messages[message[1]]) return json(200, state.messages[message[1]])
       return json(404, { error: { code: 404, message: 'Not found', status: 'NOT_FOUND' } })
@@ -102,11 +110,16 @@ export async function startFakeGoogle(options = {}) {
   })
 
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const close = () =>
+    new Promise((resolve) => {
+      server.closeAllConnections?.()
+      server.close(resolve)
+    })
   const base = `http://127.0.0.1:${server.address().port}`
   return {
     state,
     urls: { mcpUrl: `${base}/mcp`, tokenUrl: `${base}/token`, gmailApi: `${base}/gmail` },
-    close: () => new Promise((resolve) => server.close(resolve))
+    close
   }
 }
 

@@ -73,7 +73,7 @@ export function buildTools(snapshot = SNAPSHOT) {
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 /** Puts `account` on a tool result: in structuredContent and in a JSON text block (or as a leading line). */
-export function tagResult(result, email) {
+export function tagResult(result, email = 'default') {
   const out = { ...result, content: [...(result.content ?? [])] }
   if (isObject(out.structuredContent)) out.structuredContent = { ...out.structuredContent, account: email }
   let tagged = false
@@ -143,7 +143,8 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
     if (!accounts.length) throw problem ? unreadableSettings(problem) : notConnected()
     const wanted = typeof requested === 'string' ? requested.trim() : ''
     if (!wanted) {
-      if (!defaultAccount.email && defaultAccount.method === 'google') await learnEmails()
+      // Only to name the account in results; the call itself doesn't need the email, so a failed lookup doesn't stop it.
+      if (!defaultAccount.email && defaultAccount.method === 'google') await learnEmails().catch(() => {})
       return usable(defaultAccount)
     }
     if (wanted.toLowerCase() === 'all') {
@@ -176,9 +177,9 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
       const explained = explainGoogleError({ status, text: said, email: account.email, service: 'gmailmcp.googleapis.com' })
       if (explained) throw explained
       if (result?.isError) return tagResult(result, account.email)
-      throw new GmailError(`Gmail (${account.email}) said: ${said || `HTTP ${status}`}`, { account: account.email })
+      throw new GmailError(`Gmail (${account.email ?? 'default account'}) said: ${said || `HTTP ${status}`}`, { account: account.email })
     }
-    if (!result) throw new GmailError(`Gmail (${account.email}) sent an answer Mousse couldn't read (HTTP ${status}).`, { account: account.email })
+    if (!result) throw new GmailError(`Gmail (${account.email ?? 'default account'}) sent an answer Mousse couldn't read (HTTP ${status}).`, { account: account.email })
     return tagResult(result, account.email)
   }
 

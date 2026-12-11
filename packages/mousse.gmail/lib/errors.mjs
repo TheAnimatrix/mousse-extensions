@@ -64,7 +64,13 @@ const API_NAMES = { 'gmailmcp.googleapis.com': 'Gmail MCP API', 'gmail.googleapi
 export function explainGoogleError({ status, text, email, service }) {
   const said = quote(text)
   const who = name(email)
-  if (/SERVICE_DISABLED|has not been used in project|it is disabled|API is not enabled|accessNotConfigured/i.test(said)) {
+  // A failed HTTP call may be read loosely; a tool error sent with HTTP 200 only counts when it carries Google's own
+  // status codes, so ordinary errors that happen to say "quota" or "disabled" pass through untouched.
+  const failed = status >= 400
+  const disabled = failed
+    ? /SERVICE_DISABLED|has not been used in project|API is not enabled|accessNotConfigured|it is disabled\. Enable it/i
+    : /SERVICE_DISABLED|accessNotConfigured/
+  if (disabled.test(said)) {
     const named = said.match(/\b(gmailmcp|gmail)\.googleapis\.com\b/)?.[0] ?? service ?? 'gmailmcp.googleapis.com'
     const link =
       String(text).match(/https:\/\/console\.(?:developers|cloud)\.google\.com\/[^\s"'\\)<>]+/)?.[0]?.replace(/[.,;]+$/, '') ??
@@ -74,19 +80,25 @@ export function explainGoogleError({ status, text, email, service }) {
       { code: 'service_disabled', account: email }
     )
   }
-  if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate ?limit|rateLimitExceeded|userRateLimitExceeded|too many requests/i.test(said)) {
-    return new GmailError(
-      `Google's Gmail limit for ${nameMid(email)} is used up for now (each Google key gets 5,000 Gmail MCP requests a day, and a search counts as 10). Wait a while and try again. Google said: ${said}`,
-      { code: 'quota', account: email }
-    )
+  const quota = failed ? /RESOURCE_EXHAUSTED|quota exceeded|rate ?limit|rateLimitExceeded|userRateLimitExceeded|too many requests/i : /RESOURCE_EXHAUSTED/
+  if (status === 429 || quota.test(said)) {
+    const limit =
+      service === 'gmail.googleapis.com'
+        ? 'Gmail limits how much each account can send in a day and how fast it can be called'
+        : 'each Google key gets 5,000 Gmail MCP requests a day, and a search counts as 10'
+    return new GmailError(`Google's Gmail limit for ${nameMid(email)} is used up for now (${limit}). Wait a while and try again. Google said: ${said}`, {
+      code: 'quota',
+      account: email
+    })
   }
-  if (/insufficient[^.]*scope|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/i.test(said)) {
+  const scope = failed ? /insufficient[^.]*scope|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/i : /ACCESS_TOKEN_SCOPE_INSUFFICIENT/
+  if (scope.test(said)) {
     return new GmailError(
       `${who} didn't give Mousse the permission this needs (Google said: ${said}). ${OPEN_CAP}, press Sign in again, and allow everything Google asks for.`,
       { code: 'scope', account: email }
     )
   }
-  if (status === 401 || /invalid authentication credentials|invalid_token|UNAUTHENTICATED/i.test(said)) {
+  if (status === 401 || (failed && /invalid authentication credentials|invalid_token|UNAUTHENTICATED/i.test(said))) {
     return new GmailError(
       `Google turned down the sign-in for ${nameMid(email)} (Google said: ${said}). ${OPEN_CAP} and press Sign in again. If it keeps happening, make a new Google key with the setup link: Gmail only accepts keys made for an AI agent.`,
       { code: 'unauthenticated', account: email }
