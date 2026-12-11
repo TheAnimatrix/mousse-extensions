@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "mousse.gmail",
+  "name": "Gmail",
+  "version": "2.0.0",
+  "publisher": "mousse",
+  "description": "Read, search, triage, draft and send Gmail from your Mousse agents, across several Gmail accounts.",
+  "engines": {
+    "mousse": ">=0.2.2"
+  },
+  "icon": "icon.png",
+  "license": "MIT",
+  "permissions": [
+    "skills",
+    "mcp:local-process",
+    "secrets"
+  ],
+  "contributes": {
+    "skills": [
+      {
+        "id": "gmail",
+        "path": "skills/gmail"
+      }
+    ],
+    "mcpServers": [
+      {
+        "id": "gmail",
+        "name": "Gmail",
+        "transport": "stdio",
+        "command": "${extensionRoot}/bin/server.mjs",
+        "env": {
+          "GMAIL_ACCOUNTS": "${secret:accounts}"
+        }
+      }
+    ],
+    "settings": [
+      {
+        "key": "accounts",
+        "label": "Gmail accounts",
+        "kind": "accounts",
+        "required": true,
+        "description": "Sign in with Google once per Gmail account. Each account uses its own Google key.",
+        "accounts": {
+          "google": {
+            "scopes": [
+              "https://www.googleapis.com/auth/gmail.modify",
+              "https://www.googleapis.com/auth/gmail.settings.basic"
+            ],
+            "setupUrl": "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true",
+            "helpUrl": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server#quick-setup"
+          }
+        }
+      }
+    ]
+  }
+}

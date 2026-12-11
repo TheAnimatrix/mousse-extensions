@@ -1,0 +1,99 @@
+// Plain-words errors. Every message says what happened and what the person can do about it.
+
+export class GmailError extends Error {
+  constructor(message, { code, account } = {}) {
+    super(message)
+    this.name = 'GmailError'
+    this.code = code
+    this.account = account
+  }
+}
+
+const OPEN = 'open Extensions → Gmail'
+const name = (email) => (email ? `Gmail account ${email}` : 'Your Gmail account')
+const nameMid = (email) => (email ? `Gmail account ${email}` : 'your Gmail account')
+const OPEN_CAP = 'Open Extensions → Gmail'
+const quote = (text) => {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim()
+  return clean.length > 300 ? `${clean.slice(0, 300)}…` : clean
+}
+
+export const notConnected = () =>
+  new GmailError(`Gmail isn't connected yet: ${OPEN} and press Connect Gmail.`, { code: 'not_connected' })
+
+export const unreadableSettings = (reason) =>
+  new GmailError(`Gmail's saved accounts can't be read (${reason}): ${OPEN} and press Sign in again.`, { code: 'bad_settings' })
+
+export const signedOut = (email) =>
+  new GmailError(`${name(email)} was signed out by Google: ${OPEN} and press Sign in again.`, { code: 'signed_out', account: email })
+
+export const badKey = (email, reason) =>
+  new GmailError(
+    `Google doesn't accept the Google key saved for ${nameMid(email)} (${quote(reason)}): ${OPEN}, make a new Google key with the setup link, and sign in again.`,
+    { code: 'bad_key', account: email }
+  )
+
+export const appPasswordUnsupported = (email) =>
+  new GmailError(`${name(email)} was added with an app password. App password accounts aren't supported by this version yet.`, {
+    code: 'app_password',
+    account: email
+  })
+
+export const unsupportedMethod = (email, method) =>
+  new GmailError(`${name(email)} uses a sign-in method this version doesn't know (${quote(method)}). Update the Gmail extension.`, {
+    code: 'unsupported_method',
+    account: email
+  })
+
+export const unknownAccount = (requested, emails) =>
+  new GmailError(`No Gmail account ${requested}. Accounts: ${emails.join(', ')}.`, { code: 'unknown_account' })
+
+export const unreachable = (email, err) =>
+  new GmailError(`Couldn't reach Google for ${nameMid(email)}: ${quote(err?.message ?? err)}. Check the internet connection and try again.`, {
+    code: 'network',
+    account: email
+  })
+
+const API_NAMES = { 'gmailmcp.googleapis.com': 'Gmail MCP API', 'gmail.googleapis.com': 'Gmail API' }
+
+/**
+ * Turns a Google failure (HTTP status plus the text Google sent back) into a plain-words GmailError, or returns
+ * undefined when it is an ordinary tool error that should be passed on as it is.
+ * `service` is the API the request went to, used when Google's text doesn't name it.
+ */
+export function explainGoogleError({ status, text, email, service }) {
+  const said = quote(text)
+  const who = name(email)
+  if (/SERVICE_DISABLED|has not been used in project|it is disabled|API is not enabled|accessNotConfigured/i.test(said)) {
+    const named = said.match(/\b(gmailmcp|gmail)\.googleapis\.com\b/)?.[0] ?? service ?? 'gmailmcp.googleapis.com'
+    const link =
+      String(text).match(/https:\/\/console\.(?:developers|cloud)\.google\.com\/[^\s"'\\)<>]+/)?.[0]?.replace(/[.,;]+$/, '') ??
+      `https://console.cloud.google.com/apis/library/${named}`
+    return new GmailError(
+      `The ${API_NAMES[named] ?? named} is turned off in the Google Cloud project that holds the Google key for ${nameMid(email)}. Turn it on here: ${link} , wait a minute, then try again.`,
+      { code: 'service_disabled', account: email }
+    )
+  }
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate ?limit|rateLimitExceeded|userRateLimitExceeded|too many requests/i.test(said)) {
+    return new GmailError(
+      `Google's Gmail limit for ${nameMid(email)} is used up for now (each Google key gets 5,000 Gmail MCP requests a day, and a search counts as 10). Wait a while and try again. Google said: ${said}`,
+      { code: 'quota', account: email }
+    )
+  }
+  if (/insufficient[^.]*scope|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/i.test(said)) {
+    return new GmailError(
+      `${who} didn't give Mousse the permission this needs (Google said: ${said}). ${OPEN_CAP}, press Sign in again, and allow everything Google asks for.`,
+      { code: 'scope', account: email }
+    )
+  }
+  if (status === 401 || /invalid authentication credentials|invalid_token|UNAUTHENTICATED/i.test(said)) {
+    return new GmailError(
+      `Google turned down the sign-in for ${nameMid(email)} (Google said: ${said}). ${OPEN_CAP} and press Sign in again. If it keeps happening, make a new Google key with the setup link: Gmail only accepts keys made for an AI agent.`,
+      { code: 'unauthenticated', account: email }
+    )
+  }
+  if (status === 403) {
+    return new GmailError(`Google refused this for ${nameMid(email)}. Google said: ${said}`, { code: 'forbidden', account: email })
+  }
+  return undefined
+}
