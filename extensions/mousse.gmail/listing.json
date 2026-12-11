@@ -1,6 +1,6 @@
 {
   "name": "Gmail",
-  "summary": "Search, summarize, triage, draft, and send Gmail messages directly from Mousse.",
+  "summary": "Search, summarize, triage, draft, and send Gmail directly from Mousse, across one or more Gmail accounts. Sign in with Google.",
   "categories": [
     "Communication",
     "Productivity"
