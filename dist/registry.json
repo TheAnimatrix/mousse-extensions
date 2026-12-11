@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "registryId": "mousse-official",
-  "catalogVersion": 8,
-  "generatedAt": "2026-12-11T03:43:26.544Z",
-  "expiresAt": "2026-12-25T03:43:26.544Z",
+  "catalogVersion": 9,
+  "generatedAt": "2026-12-11T04:51:31.822Z",
+  "expiresAt": "2026-12-25T04:51:31.822Z",
   "publishers": [
     {
       "id": "mousse",
@@ -25,8 +25,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview.png",
-          "alt": "Cal.com extension preview showing upcoming bookings and scheduling links in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview-thread.png",
+          "alt": "Mousse thread where the agent lists this week's Cal.com bookings and shares a booking link"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot asks before rescheduling a Cal.com booking"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
@@ -124,8 +128,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/preview.png",
-          "alt": "Gmail extension preview showing inbox triage and reply drafting in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/preview-thread.png",
+          "alt": "Mousse thread where the agent finds an email with the Gmail extension and saves a reply draft"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot checks the inbox with Gmail and asks before sending a reply"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
@@ -231,8 +239,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview.png",
-          "alt": "Google Calendar extension preview showing daily agenda and free/busy scheduling in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview-thread.png",
+          "alt": "Mousse thread where the agent finds a free slot for three people and books the meeting in Google Calendar"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot reads out the day's agenda and moves a meeting in Google Calendar"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
@@ -342,8 +354,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview.png",
-          "alt": "Google Drive extension preview showing document search and action-item extraction in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview-thread.png",
+          "alt": "Mousse thread where the agent reads a Google Doc and creates a new doc of action items in Google Drive"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot finds a lease in Google Drive, sums up what changed and saves notes next to it"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
@@ -453,8 +469,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview.png",
-          "alt": "Notion extension preview showing page creation and database updates in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview-thread.png",
+          "alt": "Mousse thread where the agent turns meeting notes into a Notion page in the Meetings database"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot lists the open cards on a Notion board and assigns one"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
@@ -552,8 +572,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview.png",
-          "alt": "Socials extension preview showing human-in-the-loop inbox triage and draft confirmation in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview-thread.png",
+          "alt": "Mousse thread where the agent summarizes today's LinkedIn and X notifications in the user's browser"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot drafts a LinkedIn post and stops before posting it"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
@@ -623,8 +647,12 @@
       "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/icon.png",
       "screenshots": [
         {
-          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/preview.png",
-          "alt": "Todoist extension preview showing overdue task review and quick task capture in Mousse"
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/preview-thread.png",
+          "alt": "Mousse thread where the agent reviews overdue Todoist tasks and reschedules the non-urgent ones"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/preview-bot.png",
+          "alt": "Mousse bot chat where a personal bot adds reminders to Todoist from a casual message"
         }
       ],
       "homepageUrl": "https://github.com/mousse-agent/mousse-extensions",
