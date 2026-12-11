@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview.png",
-      "alt": "Socials extension preview showing human-in-the-loop inbox triage and draft confirmation in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview-thread.png",
+      "alt": "Mousse thread where the agent summarizes today's LinkedIn and X notifications in the user's browser"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/socials/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot drafts a LinkedIn post and stops before posting it"
     }
   ]
 }

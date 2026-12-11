@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview.png",
-      "alt": "Notion extension preview showing page creation and database updates in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview-thread.png",
+      "alt": "Mousse thread where the agent turns meeting notes into a Notion page in the Meetings database"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/notion/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot lists the open cards on a Notion board and assigns one"
     }
   ]
 }

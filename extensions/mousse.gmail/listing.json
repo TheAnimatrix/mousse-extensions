@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/preview.png",
-      "alt": "Gmail extension preview showing inbox triage and reply drafting in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/preview-thread.png",
+      "alt": "Mousse thread where the agent finds an email with the Gmail extension and saves a reply draft"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/gmail/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot checks the inbox with Gmail and asks before sending a reply"
     }
   ]
 }

@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview.png",
-      "alt": "Google Calendar extension preview showing daily agenda and free/busy scheduling in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview-thread.png",
+      "alt": "Mousse thread where the agent finds a free slot for three people and books the meeting in Google Calendar"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-calendar/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot reads out the day's agenda and moves a meeting in Google Calendar"
     }
   ]
 }

@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview.png",
-      "alt": "Cal.com extension preview showing upcoming bookings and scheduling links in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview-thread.png",
+      "alt": "Mousse thread where the agent lists this week's Cal.com bookings and shares a booking link"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/cal-com/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot asks before rescheduling a Cal.com booking"
     }
   ]
 }

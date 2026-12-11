@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview.png",
-      "alt": "Google Drive extension preview showing document search and action-item extraction in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview-thread.png",
+      "alt": "Mousse thread where the agent reads a Google Doc and creates a new doc of action items in Google Drive"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/google-drive/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot finds a lease in Google Drive, sums up what changed and saves notes next to it"
     }
   ]
 }

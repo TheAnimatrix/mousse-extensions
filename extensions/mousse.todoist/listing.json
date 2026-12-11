@@ -10,8 +10,12 @@
   "iconUrl": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/icon.png",
   "screenshots": [
     {
-      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/preview.png",
-      "alt": "Todoist extension preview showing overdue task review and quick task capture in Mousse"
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/preview-thread.png",
+      "alt": "Mousse thread where the agent reviews overdue Todoist tasks and reschedules the non-urgent ones"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/mousse-agent/mousse-extensions/main/assets/todoist/preview-bot.png",
+      "alt": "Mousse bot chat where a personal bot adds reminders to Todoist from a casual message"
     }
   ]
 }
