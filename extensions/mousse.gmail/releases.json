@@ -123,5 +123,44 @@
         }
       }
     ]
+  },
+  {
+    "version": "2.1.0",
+    "publishedAt": "2026-12-11T18:00:00.000Z",
+    "engines": {
+      "mousse": ">=0.2.2"
+    },
+    "targets": [
+      {
+        "target": "universal",
+        "url": "https://github.com/mousse-agent/mousse-extensions/releases/download/official-v2.1.0/mousse-gmail-2.1.0-universal.mousse-ext",
+        "size": 300849,
+        "sha256": "25f65ac610eb47ef5164d018b18a31af585a2ebaaddfc98910180f73c8bc0f7f",
+        "effectiveAuthority": {
+          "permissions": [
+            "mcp:local-process",
+            "secrets",
+            "skills"
+          ],
+          "localCommands": [
+            {
+              "serverId": "gmail",
+              "target": "universal",
+              "command": "${extensionRoot}/bin/server.mjs",
+              "args": [],
+              "envKeys": [
+                "GMAIL_ACCOUNTS"
+              ]
+            }
+          ],
+          "remoteOrigins": [],
+          "secretSlots": [
+            "accounts"
+          ],
+          "panelCapabilities": [],
+          "summonablePanels": []
+        }
+      }
+    ]
   }
 ]
