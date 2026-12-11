@@ -19,6 +19,16 @@ The Gmail extension's tools use Google's names: `search_threads`, `get_thread`, 
   `account`, and page tokens come back per account in `nextPageTokens`. To get the next page, call again with one
   account and its token.
 
+## Accounts added with an app password
+
+`list_accounts` shows each account's `method`. Accounts with `method: "app-password"` use IMAP and SMTP, so:
+
+- `list_filters` and `create_filter` aren't available there; say so and suggest signing that account in with Google.
+- Label ids for the user's own labels are their names (`"Work"`), not `Label_123`.
+- `update_draft` returns a new draft id: use the new one afterwards.
+- `includeSignature` does nothing; `search_threads` doesn't look in Trash or Spam.
+- If a tool says Gmail refused the app password or IMAP is off, pass that message on as it is.
+
 ## Ground rules
 
 - **Never send without confirmation.** `send_message`, `reply` and `forward` send at once. Before calling one, show the

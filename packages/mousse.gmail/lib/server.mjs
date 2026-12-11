@@ -3,12 +3,13 @@
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { parseAccounts, sameEmail } from './accounts.mjs'
-import { appPasswordUnsupported, explainGoogleError, GmailError, notConnected, unknownAccount, unreachable, unreadableSettings, unsupportedMethod } from './errors.mjs'
+import { explainGoogleError, GmailError, notConnected, unknownAccount, unreachable, unreadableSettings, unsupportedMethod } from './errors.mjs'
 import { GmailRest } from './gmail-rest.mjs'
 import { TokenStore } from './google-auth.mjs'
 import { McpHttpClient } from './mcp-http.mjs'
+import { AppPasswordGmail } from './imap-gmail.mjs'
 
-export const VERSION = '2.0.0'
+export const VERSION = '2.1.0'
 export const GMAIL_MCP_URL = 'https://gmailmcp.googleapis.com/mcp/v1self'
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./google-tools.json', import.meta.url), 'utf8'))
 
@@ -20,7 +21,8 @@ const INSTRUCTIONS = [
   'Each tool takes an optional `account` (an email address); without it the default account is used. Call list_accounts to see the accounts.',
   'Ids (threads, messages, drafts, labels, filters) belong to one account: pass the same `account` you got them from.',
   'search_threads and list_drafts also take `account: "all"` to look in every account; each item then says which account it is from.',
-  'send_message, reply and forward send mail at once: only call them after the person has seen the final recipients, subject and text and said to send.'
+  'send_message, reply and forward send mail at once: only call them after the person has seen the final recipients, subject and text and said to send.',
+  'Accounts added with an app password (list_accounts shows the method) run over IMAP and SMTP: filters are not available there, and updating a draft gives it a new id.'
 ].join(' ')
 
 const SEND_NOTE = '\n\nOnly call this after the person has seen the final recipients, subject and text and clearly said to send it. When unsure, use create_draft instead.'
@@ -100,10 +102,15 @@ const newestDate = (item) => {
   return dates.reduce((max, d) => (d > max ? d : max), '')
 }
 
-export function createGmailServer({ env = process.env, fetch = globalThis.fetch, mcpUrl = GMAIL_MCP_URL, tokenUrl, gmailApi, boundary, snapshot = SNAPSHOT } = {}) {
+/**
+ * `imap` and `smtp` override the mail servers for app-password accounts; tests point them at local fakes
+ * (with `secure: false`). Nothing in the environment can change them.
+ */
+export function createGmailServer({ env = process.env, fetch = globalThis.fetch, mcpUrl = GMAIL_MCP_URL, tokenUrl, gmailApi, boundary, snapshot = SNAPSHOT, imap, smtp, sentLookupDelayMs } = {}) {
   const { accounts, defaultAccount, problem } = parseAccounts(env)
   const tokens = new TokenStore({ fetch, tokenUrl })
   const rest = new GmailRest({ tokens, fetch, base: gmailApi, boundary })
+  const appPassword = new AppPasswordGmail({ imap, smtp, boundary, sentLookupDelayMs })
   const clients = new Map()
   const tools = buildTools(snapshot)
   const proxied = new Set(snapshot.self.map((t) => t.name))
@@ -133,8 +140,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
   const emails = () => accounts.map((a) => a.email ?? '(not known yet)')
 
   function usable(account) {
-    if (account.method === 'app-password') throw appPasswordUnsupported(account.email)
-    if (account.method !== 'google') throw unsupportedMethod(account.email, account.method)
+    if (account.method !== 'google' && account.method !== 'app-password') throw unsupportedMethod(account.email, account.method)
     return account
   }
 
@@ -192,7 +198,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
       list.map(async (account) => {
         try {
           usable(account)
-          return { account, result: await proxy(account, name, args) }
+          return { account, result: await runTool(account, name, args) }
         } catch (err) {
           return { account, error: err instanceof GmailError ? err.message : String(err?.message ?? err) }
         }
@@ -228,6 +234,14 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
     return resultOf(merged)
   }
 
+  /** One tool on one account: Google's MCP server or the Gmail API for Google sign-ins, IMAP and SMTP for app passwords. */
+  async function runTool(account, name, args) {
+    if (account.method === 'app-password') return tagResult(resultOf(await appPassword.call(account, name, args)), account.email)
+    if (proxied.has(name)) return proxy(account, name, args)
+    const run = { send_message: 'sendMessage', reply: 'reply', forward: 'forward' }[name]
+    return tagResult(resultOf(await rest[run](account, args)), account.email)
+  }
+
   async function listAccounts() {
     try {
       await learnEmails()
@@ -242,7 +256,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
         default: a === def,
         method: a.method,
         ...(a.legacy ? { note: 'From the older single-account settings.' } : {}),
-        ...(a.method === 'app-password' ? { note: "App password accounts aren't supported by this version yet." } : {})
+        ...(a.method === 'app-password' ? { note: 'Signed in with an app password (IMAP and SMTP): filters are not available.' } : {})
       })),
       ...(accounts.length ? {} : { note: problem ? unreadableSettings(problem).message : notConnected().message })
     })
@@ -257,9 +271,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
       delete args.account
       const target = await resolve(requested, name)
       if (Array.isArray(target)) return await fanOut(name, args, target)
-      if (proxied.has(name)) return await proxy(target, name, args)
-      const run = { send_message: 'sendMessage', reply: 'reply', forward: 'forward' }[name]
-      return tagResult(resultOf(await rest[run](target, args)), target.email)
+      return await runTool(target, name, args)
     } catch (err) {
       return errorOf(err instanceof GmailError ? err.message : `Gmail tool ${name} failed: ${err?.message ?? err}`)
     }
@@ -286,7 +298,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
     return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } }
   }
 
-  return { tools, accounts, callTool, handle }
+  return { tools, accounts, callTool, handle, close: () => appPassword.close() }
 }
 
 function parseText(result) {

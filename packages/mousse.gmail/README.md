@@ -34,6 +34,28 @@ Work or school accounts may need their admin to allow Google Cloud projects or t
 If a tool says the **Gmail MCP API** or **Gmail API** is turned off, open the link in the message, turn it on, and
 try again after a minute.
 
+## Use an app password instead
+
+If you can't make a Google key (for example, your work account doesn't allow Google Cloud projects), add the account
+with an app password. Mousse then reads mail over IMAP (`imap.gmail.com`) and sends over SMTP (`smtp.gmail.com`).
+
+1. Turn on 2-Step Verification for the Google account.
+2. Make an app password at https://myaccount.google.com/apppasswords. Google shows 16 letters.
+3. In Mousse, open **Extensions → Gmail**, choose the app password option, and enter the email and the 16 letters.
+
+Work accounts may block app passwords or IMAP; ask the admin if Gmail refuses it. If a tool says IMAP is turned off,
+turn it on in Gmail under **Settings → See all settings → Forwarding and POP/IMAP**.
+
+With an app password, the same tools work, with these differences:
+
+- `list_filters` and `create_filter` aren't available; sign in with Google for those.
+- `update_label` can only rename a label.
+- `update_draft` gives the draft a new id, and a draft with attachments can only be updated by passing `attachments` again.
+- `includeSignature` is ignored (IMAP can't read Gmail's signature).
+- `search_threads` leaves out Trash and Spam even with `includeTrash`, and results have no `snippet`.
+- `untrash_*` and `unmark_*_spam` move mail back to the inbox.
+- Label ids for your own labels are their names.
+
 ## Tools
 
 Every tool takes an optional `account` (an email address). Leave it out to use the default account. Ids from a result
@@ -49,9 +71,11 @@ belong to that result's account; every result says its `account`.
 ## Permissions
 
 - `skills`: the bundled Gmail skill.
-- `mcp:local-process`: a small local Node server (`bin/server.mjs`, no dependencies) that talks to
-  `gmailmcp.googleapis.com`, `gmail.googleapis.com` and `oauth2.googleapis.com`.
-- `secrets`: your Gmail accounts, each with its Google key and sign-in, kept in Mousse's secret store.
+- `mcp:local-process`: a small local Node server (`bin/server.mjs`, no dependencies: its IMAP and SMTP clients use
+  only Node's `tls` module) that talks to `gmailmcp.googleapis.com`, `gmail.googleapis.com` and
+  `oauth2.googleapis.com`, and to `imap.gmail.com` and `smtp.gmail.com` for app-password accounts.
+- `secrets`: your Gmail accounts, each with its Google key and sign-in or its app password, kept in Mousse's secret
+  store.
 
 Google scopes: `gmail.modify` (read, label, draft and send) and `gmail.settings.basic` (create filters).
 

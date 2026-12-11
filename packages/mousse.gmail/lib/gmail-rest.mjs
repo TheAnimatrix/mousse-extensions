@@ -66,8 +66,25 @@ export class GmailRest {
     return profile.emailAddress
   }
 
+  // The four calls below are all the composing code needs from Gmail. The app-password path (imap-gmail.mjs)
+  // overrides them to use IMAP and SMTP instead.
+
   async metadata(account, messageId, headers) {
     return this.request(account, `/messages/${encodeURIComponent(messageId)}`, { query: { format: 'metadata', metadataHeaders: headers } })
+  }
+
+  /** A message in the Gmail API shape ({ id, threadId, payload }), with bodies. */
+  async fullMessage(account, messageId) {
+    return this.request(account, `/messages/${encodeURIComponent(messageId)}`, { query: { format: 'full' } })
+  }
+
+  async attachmentData(account, messageId, attachmentId) {
+    return (await this.request(account, `/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`)).data
+  }
+
+  async sendDraft(account, draftId) {
+    const sent = await this.request(account, '/drafts/send', { method: 'POST', body: { id: draftId } })
+    return this.describe(account, sent)
   }
 
   async signature(account) {
@@ -112,10 +129,7 @@ export class GmailRest {
 
   /** Google's send_message: a new message, or an existing draft by draftId. */
   async sendMessage(account, args) {
-    if (args.draftId) {
-      const sent = await this.request(account, '/drafts/send', { method: 'POST', body: { id: args.draftId } })
-      return this.describe(account, sent)
-    }
+    if (args.draftId) return this.sendDraft(account, args.draftId)
     if (![args.to, args.cc, args.bcc].some((v) => Array.isArray(v) ? v.length : v)) {
       throw new GmailError('Add at least one recipient in to, cc or bcc (or pass draftId to send a draft).', { code: 'bad_input' })
     }
@@ -190,11 +204,11 @@ export class GmailRest {
     if (![args.to, args.cc, args.bcc].some((v) => v?.length)) {
       throw new GmailError('Add at least one recipient in to, cc or bcc.', { code: 'bad_input' })
     }
-    const original = await this.request(account, `/messages/${encodeURIComponent(args.messageId)}`, { query: { format: 'full' } })
+    const original = await this.fullMessage(account, args.messageId)
     const { text: originalText, html: originalHtml, files } = readBody(original.payload)
     const fetched = []
     for (const file of files) {
-      const data = file.data ?? (await this.request(account, `/messages/${encodeURIComponent(args.messageId)}/attachments/${encodeURIComponent(file.attachmentId)}`)).data
+      const data = file.data ?? (await this.attachmentData(account, args.messageId, file.attachmentId))
       fetched.push({
         content: Buffer.from(data ?? '', 'base64url'),
         filename: file.filename,
@@ -235,8 +249,7 @@ export class GmailRest {
       attachments,
       boundary: this.boundary
     })
-    const sent = await this.request(account, '/messages/send', { method: 'POST', body: { raw: toRaw(mime) } })
-    return this.describe(account, sent, { originalMessageId: args.messageId })
+    return { ...(await this.send(account, mime)), originalMessageId: args.messageId }
   }
 }
 

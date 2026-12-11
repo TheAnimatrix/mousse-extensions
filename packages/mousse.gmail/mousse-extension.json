@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mousse.gmail",
   "name": "Gmail",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": "mousse",
   "description": "Read, search, triage, draft and send Gmail from your Mousse agents, across several Gmail accounts.",
   "engines": {
@@ -39,7 +39,7 @@
         "label": "Gmail accounts",
         "kind": "accounts",
         "required": true,
-        "description": "Sign in with Google once per Gmail account. Each account uses its own Google key.",
+        "description": "Sign in with Google once per Gmail account (each account uses its own Google key), or add an account with an app password.",
         "accounts": {
           "google": {
             "scopes": [
@@ -48,6 +48,10 @@
             ],
             "setupUrl": "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true",
             "helpUrl": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server#quick-setup"
+          },
+          "appPassword": {
+            "helpUrl": "https://myaccount.google.com/apppasswords",
+            "note": "Needs 2-Step Verification on the Google account. Work accounts may block app passwords."
           }
         }
       }

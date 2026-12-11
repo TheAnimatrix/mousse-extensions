@@ -45,6 +45,7 @@ export function parseAccounts(env = {}) {
             account.clientSecret = text(row.clientSecret)
             account.refreshToken = text(row.refreshToken)
           }
+          if (method === 'app-password') account.appPassword = typeof row.appPassword === 'string' ? row.appPassword.replace(/\s+/g, '') : undefined
           accounts.push(account)
         }
       }

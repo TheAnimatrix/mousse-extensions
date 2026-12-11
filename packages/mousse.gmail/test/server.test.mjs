@@ -14,7 +14,9 @@ const fresh = async (options) => {
   fake = await startFakeGoogle(options)
   return fake
 }
-const server = (env, extra = {}) => createGmailServer({ env, ...fake.urls, boundary: () => 'BOUNDARY', ...extra })
+// App-password accounts here point at a closed local port, never at Gmail.
+const NOWHERE = { host: '127.0.0.1', port: 9, secure: false }
+const server = (env, extra = {}) => createGmailServer({ env, ...fake.urls, boundary: () => 'BOUNDARY', imap: NOWHERE, smtp: NOWHERE, ...extra })
 const data = (result) => {
   assert.ok(!result.isError, result.content?.[0]?.text)
   const fromText = JSON.parse(result.content[0].text)
@@ -122,9 +124,10 @@ test('"all" keeps going when one account fails, and lists the failure', async ()
   const accounts = googleAccounts([['home@example.com', 'rt-home'], ['work@example.com', 'rt-work'], ['old@example.com', 'x', 'app-password']])
   const merged = data(await server({ GMAIL_ACCOUNTS: accounts }).callTool('search_threads', { account: 'all' }))
   assert.deepEqual(merged.threads.map((t) => t.account), ['home@example.com'])
+  assert.match(merged.errors[1].error, /^Couldn't reach Gmail's mail server \(127\.0\.0\.1\) for Gmail account old@example\.com/)
   assert.deepEqual(merged.errors, [
     { account: 'work@example.com', error: 'Gmail account work@example.com was signed out by Google: open Extensions → Gmail and press Sign in again.' },
-    { account: 'old@example.com', error: "Gmail account old@example.com was added with an app password. App password accounts aren't supported by this version yet." }
+    { account: 'old@example.com', error: merged.errors[1].error }
   ])
 })
 
@@ -139,14 +142,6 @@ test('a revoked refresh token says to sign in again', async () => {
 test('a deleted Google key says to make a new one', async () => {
   await fresh({ tokenErrors: { 'rt-home': { error: 'invalid_client', error_description: 'The OAuth client was deleted.' } } })
   assert.match(errorText(await server({ GMAIL_ACCOUNTS: TWO }).callTool('list_labels', {})), /make a new Google key/)
-})
-
-test('app password accounts are refused in plain words', async () => {
-  const accounts = googleAccounts([['old@example.com', 'x', 'app-password']])
-  assert.equal(
-    errorText(await server({ GMAIL_ACCOUNTS: accounts }).callTool('search_threads', {})),
-    "Gmail account old@example.com was added with an app password. App password accounts aren't supported by this version yet."
-  )
 })
 
 test('an expired access token is refreshed once and the call retried', async () => {

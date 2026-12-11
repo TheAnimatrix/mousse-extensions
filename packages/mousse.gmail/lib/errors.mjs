@@ -33,11 +33,38 @@ export const badKey = (email, reason) =>
     { code: 'bad_key', account: email }
   )
 
-export const appPasswordUnsupported = (email) =>
-  new GmailError(`${name(email)} was added with an app password. App password accounts aren't supported by this version yet.`, {
-    code: 'app_password',
+export const notAvailableForAppPassword = (tool, email) =>
+  new GmailError(`Not available for app-password accounts; sign in with Google for this. (${tool}, ${nameMid(email)})`, {
+    code: 'not_available',
     account: email
   })
+
+export const appPasswordRefused = (email) =>
+  new GmailError(
+    `Gmail refused the app password for ${email}. Check it, or make a new one at https://myaccount.google.com/apppasswords (needs 2-Step Verification). Work accounts may block app passwords.`,
+    { code: 'app_password_refused', account: email }
+  )
+
+export const imapTurnedOff = (email, said) =>
+  new GmailError(
+    `IMAP is turned off for ${nameMid(email)}, so Mousse can't read its mail with an app password. In Gmail on the web, open Settings → See all settings → Forwarding and POP/IMAP, turn on IMAP access and save. Work accounts may need their admin to allow IMAP. Gmail said: ${quote(said)}`,
+    { code: 'imap_off', account: email }
+  )
+
+export const mailServerUnreachable = (email, host, err) =>
+  new GmailError(
+    `Couldn't reach Gmail's mail server (${host}) for ${nameMid(email)}: ${quote(err?.message ?? err)}. Check the internet connection and try again.`,
+    { code: 'network', account: email }
+  )
+
+export const mailServerBusy = (email, said) =>
+  new GmailError(`Gmail is limiting ${nameMid(email)} for now (too many connections or too much traffic). Wait a few minutes and try again. Gmail said: ${quote(said)}`, {
+    code: 'quota',
+    account: email
+  })
+
+export const mailServerSaid = (email, host, said) =>
+  new GmailError(`Gmail's mail server (${host}) turned this down for ${nameMid(email)}. Gmail said: ${quote(said)}`, { code: 'mail_server', account: email })
 
 export const unsupportedMethod = (email, method) =>
   new GmailError(`${name(email)} uses a sign-in method this version doesn't know (${quote(method)}). Update the Gmail extension.`, {
