@@ -4,7 +4,12 @@
   "name": "Gmail",
   "version": "2.2.0",
   "publisher": "mousse",
-  "description": "Read, search, triage, draft and send Gmail from your Mousse agents, across several Gmail accounts.",
+  "description": "Let your bots and threads read, search and write your email.",
+  "highlights": [
+    "Find and sum up your mail",
+    "Write drafts for you to check",
+    "Send mail"
+  ],
   "engines": {
     "mousse": ">=0.2.2"
   },
@@ -13,6 +18,11 @@
   "permissions": [
     "skills",
     "mcp:local-process",
+    "network:gmail.googleapis.com",
+    "network:gmailmcp.googleapis.com",
+    "network:imap.gmail.com",
+    "network:oauth2.googleapis.com",
+    "network:smtp.gmail.com",
     "secrets"
   ],
   "contributes": {
