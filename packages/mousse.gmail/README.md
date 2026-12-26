@@ -12,43 +12,23 @@ Let your Mousse agents read, search, triage, draft and send Gmail, in one Gmail 
   before each send.
 - A bundled **Gmail skill** that teaches agents everyday workflows.
 
-The tools come from Google's own [Gmail MCP server](https://developers.google.com/workspace/gmail/api/reference/mcp)
-(`https://gmailmcp.googleapis.com/mcp/v1self`), under Google's names. Sending runs through the Gmail API from your
-computer, so Mousse can ask you first.
+The tools carry the names Google gives them in its own Gmail MCP server.
 
 ## Setup
 
-Each Gmail account needs its own Google key (an OAuth client in "Personal" mode). It only works for the account that
-made it, needs no review by Google, and doesn't expire after a week.
-
 1. In Mousse, open **Extensions → Gmail** and press **Connect Gmail**.
-2. Press **Create your Google key**. Google Cloud opens its personal setup page. Sign in with the Gmail account you want
-   to connect, click **Continue**, then download the key as JSON.
-3. Paste the JSON in Mousse.
-4. Press **Sign in with Google** and allow what Google asks for.
+2. Enter the email. For the app password, press **Create one**: Google shows 16 letters. The account needs 2-Step
+   Verification; the dialog links to the page that turns it on.
+3. Press **Connect**. Mousse signs in to Gmail once, and saves the account only if that works.
 
-To add another account, connect again and sign in with that account: one Google key per Gmail account.
+Press **+** to add another account. Google cancels app passwords when you change your Google password: the account then
+shows **Reconnect**, which takes a new app password.
 
-Work or school accounts may need their admin to allow Google Cloud projects or the Gmail MCP server.
-
-If a tool says the **Gmail MCP API** or **Gmail API** is turned off, open the link in the message, turn it on, and
-try again after a minute.
-
-## Use an app password instead
-
-If you can't make a Google key (for example, your work account doesn't allow Google Cloud projects), add the account
-with an app password. Mousse then reads mail over IMAP (`imap.gmail.com`) and sends over SMTP (`smtp.gmail.com`).
-
-1. Turn on 2-Step Verification for the Google account.
-2. Make an app password at https://myaccount.google.com/apppasswords. Google shows 16 letters.
-3. In Mousse, open **Extensions → Gmail**, choose the app password option, and enter the email and the 16 letters.
-
-Work accounts may block app passwords or IMAP; ask the admin if Gmail refuses it. If a tool says IMAP is turned off,
-turn it on in Gmail under **Settings → See all settings → Forwarding and POP/IMAP**.
+Mousse reads mail over IMAP (`imap.gmail.com`) and sends over SMTP (`smtp.gmail.com`).
 
 With an app password, the same tools work, with these differences:
 
-- `list_filters` and `create_filter` aren't available; sign in with Google for those.
+- `list_filters` and `create_filter` aren't available.
 - `update_label` can only rename a label.
 - `update_draft` gives the draft a new id, and a draft with attachments can only be updated by passing `attachments` again.
 - `includeSignature` is ignored (IMAP can't read Gmail's signature); the result says so in `note`.
@@ -56,6 +36,27 @@ With an app password, the same tools work, with these differences:
   `resultCountEstimate` counts messages, not threads.
 - `untrash_*` and `unmark_*_spam` move mail back to the inbox.
 - Label ids for your own labels are their names.
+
+## Work or school account
+
+Many companies block app passwords. In the dialog, press **Work or school account?** and use a Google key (an OAuth
+client in "Personal" mode) instead. It works only for the account that made it, needs no review by Google, and doesn't
+expire after a week.
+
+1. Press **Create your Google key**. Google Cloud opens its personal setup page. Sign in with the account you want to
+   connect, click **Continue**, then download the key as JSON.
+2. Paste the JSON in Mousse.
+3. Press **Sign in with Google** and allow what Google asks for.
+
+Your company's IT may have to allow Google Cloud projects, the Gmail MCP server or this app. An account with Google's
+Advanced Protection can use neither way: use Gmail in Mousse's side browser.
+
+These accounts use the tools of Google's own
+[Gmail MCP server](https://developers.google.com/workspace/gmail/api/reference/mcp)
+(`https://gmailmcp.googleapis.com/mcp/v1self`), and send through the Gmail API from your computer.
+
+If a tool says the **Gmail MCP API** or **Gmail API** is turned off, open the link in the message, turn it on, and
+try again after a minute.
 
 ## Tools
 

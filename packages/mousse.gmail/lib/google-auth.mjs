@@ -33,7 +33,7 @@ export class TokenStore {
   async refresh(account) {
     if (!account.clientId || !account.clientSecret || !account.refreshToken) {
       throw new GmailError(
-        `${label(account)} is missing part of its Google sign-in: open Extensions → Gmail and press Sign in again.`,
+        `${label(account)} is missing part of its Google sign-in: open Extensions → Gmail and press Reconnect.`,
         { code: 'incomplete', account: account.email }
       )
     }

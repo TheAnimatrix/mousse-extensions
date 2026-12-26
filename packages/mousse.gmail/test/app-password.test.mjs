@@ -60,7 +60,7 @@ test('a refused app password reads in plain words', async () => {
   await setup({ password: 'wrongwrongwrongw' })
   assert.equal(
     fail(await gmail.callTool('search_threads', { query: 'from:alice' })),
-    `Gmail refused the app password for ${EMAIL}. Check it, or make a new one at https://myaccount.google.com/apppasswords (needs 2-Step Verification). Work accounts may block app passwords.`
+    `Gmail no longer accepts the app password for ${EMAIL}: open Extensions → Gmail and press Reconnect. Google cancels app passwords when the Google password changes.`
   )
 })
 
@@ -74,6 +74,34 @@ test('an unreachable mail server is a network error', async () => {
   await imap.close()
   assert.match(fail(await gmail.callTool('list_labels', {})), /^Couldn't reach Gmail's mail server \(127\.0\.0\.1\) for Gmail account app@example\.com/)
 })
+
+// Mousse asks this before it saves an account, and later to see whether a saved one still works.
+const checkAccount = async (account) => (await gmail.handle({ jsonrpc: '2.0', id: 1, method: 'mousse/accounts/check', params: { key: 'accounts', account } })).result
+const typed = (appPassword) => ({ email: EMAIL, method: 'app-password', appPassword })
+
+test('checking an account signs in to Gmail with what was typed, saved or not', async () => {
+  await setup({ env: {} }) // nothing connected yet
+  assert.deepEqual(await checkAccount(typed(PASSWORD)), { status: 'ok' })
+  assert.deepEqual(store.commands.map(([command]) => command).slice(0, 1), ['LOGIN'])
+  assert.match(fail(await gmail.callTool('list_labels', {})), /isn't connected yet/) // the check kept nothing
+  assert.ok(!gmail.tools.some((tool) => /check/.test(tool.name)), 'agents must not see the check as a tool')
+})
+
+for (const [name, options, status, message] of [
+  ['a wrong app password', {}, 'refused', /didn't accept this email and app password/],
+  ['IMAP turned off', { imapOptions: { imapDisabled: true } }, 'refused', /^IMAP is off for this account/],
+  ['Gmail limiting the account', { imapOptions: { greeting: '* BYE Too many simultaneous connections. (Failure)' } }, 'unreachable', /busy/],
+  ['no network', { offline: true }, 'unreachable', /Couldn't reach Gmail/]
+]) {
+  test(`checking an account says why it failed: ${name}`, async () => {
+    await setup({ env: {}, ...options })
+    if (options.offline) await imap.close()
+    const result = await checkAccount(typed('wrongwrongwrongw'))
+    assert.equal(result.status, status)
+    assert.match(result.message, message)
+    assert.ok(!JSON.stringify(result).includes('wrongwrongwrongw'))
+  })
+}
 
 test('search_threads sends Gmail search syntax through X-GM-RAW and groups by X-GM-THRID', async () => {
   await setup()
@@ -217,7 +245,7 @@ test('send_message, reply and forward go through SMTP with Gmail ids back', asyn
 
 test('a refused SMTP login reads like the IMAP one', async () => {
   await setup({ smtpOptions: { refuse: true } })
-  assert.match(fail(await gmail.callTool('send_message', { to: ['a@example.com'], body: 'x' })), /^Gmail refused the app password for app@example\.com\./)
+  assert.match(fail(await gmail.callTool('send_message', { to: ['a@example.com'], body: 'x' })), /^Gmail no longer accepts the app password for app@example\.com:/)
   assert.equal(store.sent.length, 0)
 })
 
@@ -227,7 +255,7 @@ test('filters are not available for app-password accounts', async () => {
     ['list_filters', {}],
     ['create_filter', { criteria: { from: 'x' }, action: { addLabelIds: ['Work'] } }]
   ]) {
-    assert.match(fail(await gmail.callTool(name, args)), /^Not available for app-password accounts; sign in with Google for this\./)
+    assert.match(fail(await gmail.callTool(name, args)), /^Not available for app-password accounts, only for accounts signed in with a Google key\./)
   }
 })
 

@@ -126,7 +126,7 @@ test('"all" keeps going when one account fails, and lists the failure', async ()
   assert.deepEqual(merged.threads.map((t) => t.account), ['home@example.com'])
   assert.match(merged.errors[1].error, /^Couldn't reach Gmail's mail server \(127\.0\.0\.1\) for Gmail account old@example\.com/)
   assert.deepEqual(merged.errors, [
-    { account: 'work@example.com', error: 'Gmail account work@example.com was signed out by Google: open Extensions → Gmail and press Sign in again.' },
+    { account: 'work@example.com', error: 'Gmail account work@example.com was signed out by Google: open Extensions → Gmail and press Reconnect.' },
     { account: 'old@example.com', error: merged.errors[1].error }
   ])
 })
@@ -135,7 +135,7 @@ test('a revoked refresh token says to sign in again', async () => {
   await fresh({ tokenErrors: { 'rt-home': { error: 'invalid_grant' } } })
   assert.equal(
     errorText(await server({ GMAIL_ACCOUNTS: TWO }).callTool('list_labels', {})),
-    'Gmail account home@example.com was signed out by Google: open Extensions → Gmail and press Sign in again.'
+    'Gmail account home@example.com was signed out by Google: open Extensions → Gmail and press Reconnect.'
   )
 })
 

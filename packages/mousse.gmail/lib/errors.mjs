@@ -22,26 +22,26 @@ export const notConnected = () =>
   new GmailError(`Gmail isn't connected yet: ${OPEN} and press Connect Gmail.`, { code: 'not_connected' })
 
 export const unreadableSettings = (reason) =>
-  new GmailError(`Gmail's saved accounts can't be read (${reason}): ${OPEN} and press Sign in again.`, { code: 'bad_settings' })
+  new GmailError(`Gmail's saved accounts can't be read (${reason}): ${OPEN} and press Connect Gmail.`, { code: 'bad_settings' })
 
 export const signedOut = (email) =>
-  new GmailError(`${name(email)} was signed out by Google: ${OPEN} and press Sign in again.`, { code: 'signed_out', account: email })
+  new GmailError(`${name(email)} was signed out by Google: ${OPEN} and press Reconnect.`, { code: 'signed_out', account: email })
 
 export const badKey = (email, reason) =>
   new GmailError(
-    `Google doesn't accept the Google key saved for ${nameMid(email)} (${quote(reason)}): ${OPEN}, make a new Google key with the setup link, and sign in again.`,
+    `Google doesn't accept the Google key saved for ${nameMid(email)} (${quote(reason)}): ${OPEN}, add the account again and make a new Google key.`,
     { code: 'bad_key', account: email }
   )
 
 export const notAvailableForAppPassword = (tool, email) =>
-  new GmailError(`Not available for app-password accounts; sign in with Google for this. (${tool}, ${nameMid(email)})`, {
+  new GmailError(`Not available for app-password accounts, only for accounts signed in with a Google key. (${tool}, ${nameMid(email)})`, {
     code: 'not_available',
     account: email
   })
 
 export const appPasswordRefused = (email) =>
   new GmailError(
-    `Gmail refused the app password for ${email}. Check it, or make a new one at https://myaccount.google.com/apppasswords (needs 2-Step Verification). Work accounts may block app passwords.`,
+    `Gmail no longer accepts the app password for ${email}: ${OPEN} and press Reconnect. Google cancels app passwords when the Google password changes.`,
     { code: 'app_password_refused', account: email }
   )
 
@@ -121,13 +121,13 @@ export function explainGoogleError({ status, text, email, service }) {
   const scope = failed ? /insufficient[^.]*scope|ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficientPermissions/i : /ACCESS_TOKEN_SCOPE_INSUFFICIENT/
   if (scope.test(said)) {
     return new GmailError(
-      `${who} didn't give Mousse the permission this needs (Google said: ${said}). ${OPEN_CAP}, press Sign in again, and allow everything Google asks for.`,
+      `${who} didn't give Mousse the permission this needs (Google said: ${said}). ${OPEN_CAP}, press Reconnect, and allow everything Google asks for.`,
       { code: 'scope', account: email }
     )
   }
   if (status === 401 || (failed && /invalid authentication credentials|invalid_token|UNAUTHENTICATED/i.test(said))) {
     return new GmailError(
-      `Google turned down the sign-in for ${nameMid(email)} (Google said: ${said}). ${OPEN_CAP} and press Sign in again. If it keeps happening, make a new Google key with the setup link: Gmail only accepts keys made for an AI agent.`,
+      `Google turned down the sign-in for ${nameMid(email)} (Google said: ${said}). ${OPEN_CAP} and press Reconnect. If it keeps happening, make a new Google key with the setup link: Gmail only accepts keys made for an AI agent.`,
       { code: 'unauthenticated', account: email }
     )
   }
@@ -135,4 +135,23 @@ export function explainGoogleError({ status, text, email, service }) {
     return new GmailError(`Google refused this for ${nameMid(email)}. Google said: ${said}`, { code: 'forbidden', account: email })
   }
   return undefined
+}
+
+/**
+ * What Mousse shows when it checks an account (`mousse/accounts/check`): one short line, and whether the account itself
+ * was refused (the person has to reconnect it) or just couldn't be checked now.
+ */
+export function accountCheckFailure(err) {
+  switch (err?.code) {
+    case 'app_password_refused':
+      return { status: 'refused', message: "Gmail didn't accept this email and app password. Check both, or create a new one." }
+    case 'imap_off':
+      return { status: 'refused', message: "IMAP is off for this account. Turn it on in Gmail's settings, or ask your company's IT." }
+    case 'network':
+      return { status: 'unreachable', message: "Couldn't reach Gmail. Check your internet connection." }
+    case 'quota':
+      return { status: 'unreachable', message: 'Gmail is busy with this account. Try again in a few minutes.' }
+    default:
+      return { status: 'unreachable', message: "Gmail didn't answer as expected. Try again in a few minutes." }
+  }
 }

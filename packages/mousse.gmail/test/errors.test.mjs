@@ -28,12 +28,12 @@ test('quota, scope, and sign-in failures read in plain words', () => {
 
   const scope = explainGoogleError({ status: 403, text: 'Request had insufficient authentication scopes. ACCESS_TOKEN_SCOPE_INSUFFICIENT', email })
   assert.equal(scope.code, 'scope')
-  assert.match(scope.message, /press Sign in again/)
+  assert.match(scope.message, /press Reconnect/)
   assert.match(scope.message, /insufficient authentication scopes/)
 
   const auth = explainGoogleError({ status: 401, text: 'Request had invalid authentication credentials.', email })
   assert.equal(auth.code, 'unauthenticated')
-  assert.match(auth.message, /Sign in again/)
+  assert.match(auth.message, /press Reconnect/)
 
   assert.equal(explainGoogleError({ status: 403, text: 'Delegation denied', email }).code, 'forbidden')
 })

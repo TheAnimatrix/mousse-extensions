@@ -3,13 +3,13 @@
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { parseAccounts, sameEmail } from './accounts.mjs'
-import { explainGoogleError, GmailError, notConnected, unknownAccount, unreachable, unreadableSettings, unsupportedMethod } from './errors.mjs'
+import { accountCheckFailure, explainGoogleError, GmailError, notConnected, unknownAccount, unreachable, unreadableSettings, unsupportedMethod } from './errors.mjs'
 import { GmailRest } from './gmail-rest.mjs'
 import { TokenStore } from './google-auth.mjs'
 import { McpHttpClient } from './mcp-http.mjs'
 import { AppPasswordGmail } from './imap-gmail.mjs'
 
-export const VERSION = '2.1.0'
+export const VERSION = '2.2.0'
 export const GMAIL_MCP_URL = 'https://gmailmcp.googleapis.com/mcp/v1self'
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./google-tools.json', import.meta.url), 'utf8'))
 
@@ -277,6 +277,19 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
     }
   }
 
+  /**
+   * Mousse asks whether an app-password account works, before it saves one and later for its status. Not a tool, so
+   * agents never see it; nothing about the account is kept.
+   */
+  async function checkAccount(account) {
+    try {
+      await appPassword.check({ email: account?.email, appPassword: account?.appPassword })
+      return { status: 'ok' }
+    } catch (err) {
+      return accountCheckFailure(err)
+    }
+  }
+
   async function handle(request) {
     const { id, method, params } = request ?? {}
     if (id === undefined || id === null) return undefined
@@ -293,6 +306,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
       }
     }
     if (method === 'ping') return { jsonrpc: '2.0', id, result: {} }
+    if (method === 'mousse/accounts/check') return { jsonrpc: '2.0', id, result: await checkAccount(params?.account) }
     if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools } }
     if (method === 'tools/call') return { jsonrpc: '2.0', id, result: await callTool(params?.name, params?.arguments) }
     return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } }

@@ -20,6 +20,8 @@ import { sendMail, SmtpError } from './smtp.mjs'
 export const IMAP = { host: 'imap.gmail.com', port: 993, secure: true }
 export const SMTP = { host: 'smtp.gmail.com', port: 465, secure: true }
 const IDLE_MS = 120_000
+/** Someone is looking at the dialog while an account is checked: give up sooner than a tool call does. */
+const CHECK_TIMEOUT_MS = 15_000
 const MAX_BYTES = 25 * 1024 * 1024
 
 /** Tools that have no IMAP equivalent. */
@@ -183,8 +185,8 @@ export class AppPasswordGmail {
     return `https://mail.google.com/mail/?authuser=${encodeURIComponent(account.email)}#all/${threadHex}`
   }
 
-  async connect(account) {
-    const conn = new ImapConnection({ ...this.imap, ...(this.timeoutMs ? { timeoutMs: this.timeoutMs } : {}) })
+  async connect(account, timeoutMs = this.timeoutMs) {
+    const conn = new ImapConnection({ ...this.imap, ...(timeoutMs ? { timeoutMs } : {}) })
     try {
       await conn.open()
       await conn.login(account.email, account.appPassword ?? '')
@@ -195,6 +197,12 @@ export class AppPasswordGmail {
       conn.close()
       throw explainMailError(err, account.email, this.imap.host)
     }
+  }
+
+  /** Signs in to Gmail once with this account and lets go; throws a GmailError when it doesn't work. */
+  async check(account) {
+    const session = await this.connect(account, this.timeoutMs ?? CHECK_TIMEOUT_MS)
+    session.conn.close()
   }
 
   /** Runs `fn(session)` on the account's IMAP connection, one call at a time per account. */
