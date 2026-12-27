@@ -3,13 +3,13 @@
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { parseAccounts, sameEmail } from './accounts.mjs'
-import { accountCheckFailure, explainGoogleError, GmailError, notConnected, unknownAccount, unreachable, unreadableSettings, unsupportedMethod } from './errors.mjs'
+import { accountCheckFailure, explainGoogleError, GmailError, noAccountHere, unknownAccount, unreachable, unreadableSettings, unsupportedMethod } from './errors.mjs'
 import { GmailRest } from './gmail-rest.mjs'
 import { TokenStore } from './google-auth.mjs'
 import { McpHttpClient } from './mcp-http.mjs'
 import { AppPasswordGmail } from './imap-gmail.mjs'
 
-export const VERSION = '2.2.0'
+export const VERSION = '2.2.1'
 export const GMAIL_MCP_URL = 'https://gmailmcp.googleapis.com/mcp/v1self'
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./google-tools.json', import.meta.url), 'utf8'))
 
@@ -17,10 +17,10 @@ const SNAPSHOT = JSON.parse(readFileSync(new URL('./google-tools.json', import.m
 export const FAN_OUT = { search_threads: 'threads', list_drafts: 'drafts' }
 
 const INSTRUCTIONS = [
-  'Gmail tools for every Gmail account connected in Mousse.',
+  'Gmail tools for the Gmail accounts you can use here.',
   'Each tool takes an optional `account` (an email address); without it the default account is used. Call list_accounts to see the accounts.',
   'Ids (threads, messages, drafts, labels, filters) belong to one account: pass the same `account` you got them from.',
-  'search_threads and list_drafts also take `account: "all"` to look in every account; each item then says which account it is from.',
+  'search_threads and list_drafts also take `account: "all"` to look in every account you can use here; each item then says which account it is from.',
   'send_message, reply and forward send mail at once: only call them after the person has seen the final recipients, subject and text and said to send.',
   'Accounts added with an app password (list_accounts shows the method) run over IMAP and SMTP: filters are not available there, and updating a draft gives it a new id.'
 ].join(' ')
@@ -60,7 +60,7 @@ const toolEntry = (tool, { description = tool.description, fanOut = false } = {}
 export const LIST_ACCOUNTS_TOOL = {
   name: 'list_accounts',
   title: 'List Gmail accounts',
-  description: 'Lists the Gmail accounts connected in Mousse: each email address, which one is the default, and how it signed in. Never returns secrets.',
+  description: 'Lists the Gmail accounts you can use here: each email address, which one is the default, and how it signed in. Never returns secrets.',
   inputSchema: { type: 'object', properties: {} },
   annotations: { title: 'List Gmail accounts', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
 }
@@ -146,7 +146,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
 
   /** @returns {Array<object> | object} one account, or every account for "all" */
   async function resolve(requested, toolName) {
-    if (!accounts.length) throw problem ? unreadableSettings(problem) : notConnected()
+    if (!accounts.length) throw problem ? unreadableSettings(problem) : noAccountHere()
     const wanted = typeof requested === 'string' ? requested.trim() : ''
     if (!wanted) {
       // Only to name the account in results; the call itself doesn't need the email, so a failed lookup doesn't stop it.
@@ -258,7 +258,7 @@ export function createGmailServer({ env = process.env, fetch = globalThis.fetch,
         ...(a.legacy ? { note: 'From the older single-account settings.' } : {}),
         ...(a.method === 'app-password' ? { note: 'Signed in with an app password (IMAP and SMTP): filters are not available.' } : {})
       })),
-      ...(accounts.length ? {} : { note: problem ? unreadableSettings(problem).message : notConnected().message })
+      ...(accounts.length ? {} : { note: problem ? unreadableSettings(problem).message : noAccountHere().message })
     })
   }
 

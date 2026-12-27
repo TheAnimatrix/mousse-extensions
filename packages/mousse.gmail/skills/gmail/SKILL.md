@@ -11,8 +11,9 @@ The Gmail extension's tools use Google's names: `search_threads`, `get_thread`, 
 ## Accounts
 
 - Every tool takes an optional `account` (an email address). Leave it out to use the default account.
-- `list_accounts` shows the connected accounts and which one is the default. Call it when the user names an account
-  loosely ("my work mail") or when you're not sure which one they mean.
+- `list_accounts` shows the accounts you can use here and which one is the default. Call it when the user names an
+  account loosely ("my work mail") or when you're not sure which one they mean. If the one they mean isn't there, say
+  that you can't use it here; the user chooses that in Extensions → Gmail.
 - Ids (threads, messages, drafts, labels, filters) belong to one account. Every result says its `account`; pass that
   same `account` on the next call that uses its ids.
 - `search_threads` and `list_drafts` take `account: "all"` to look in every account. Each item then carries its

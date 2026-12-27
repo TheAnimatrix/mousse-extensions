@@ -60,13 +60,13 @@ test('lists every v1self tool plus the local ones, without the network', async (
   assert.deepEqual(byName.get_thread.inputSchema.required, ['threadId'])
 })
 
-test('no accounts: every tool says how to connect, and list_accounts says so too', async () => {
+test('no accounts given: every tool says to connect or choose one, and list_accounts says so too', async () => {
   const gmail = server({})
-  assert.match(errorText(await gmail.callTool('search_threads', {})), /Gmail isn't connected yet: open Extensions → Gmail and press Connect Gmail\./)
-  assert.match(errorText(await gmail.callTool('send_message', { to: ['a@example.com'] })), /isn't connected yet/)
+  assert.match(errorText(await gmail.callTool('search_threads', {})), /^No Gmail account can be used here: open Extensions → Gmail to connect one, or to choose which accounts may be used here\.$/)
+  assert.match(errorText(await gmail.callTool('send_message', { to: ['a@example.com'] })), /^No Gmail account can be used here/)
   const listed = data(await gmail.callTool('list_accounts', {}))
   assert.deepEqual(listed.accounts, [])
-  assert.match(listed.note, /Connect Gmail/)
+  assert.match(listed.note, /^No Gmail account can be used here/)
 })
 
 test('routes to the default account, then to the one asked for, each with its own token and session', async () => {
@@ -90,7 +90,20 @@ test('routes to the default account, then to the one asked for, each with its ow
 
 test('an unknown account names the ones there are', async () => {
   const gmail = server({ GMAIL_ACCOUNTS: TWO })
-  assert.equal(errorText(await gmail.callTool('list_labels', { account: 'x@example.com' })), 'No Gmail account x@example.com. Accounts: home@example.com, work@example.com.')
+  assert.equal(errorText(await gmail.callTool('list_labels', { account: 'x@example.com' })), "x@example.com can't be used here. Gmail accounts you can use here: home@example.com, work@example.com.")
+})
+
+test('given only some of the connected accounts: it works with those, and says nothing of the others', async () => {
+  await fresh()
+  // As Mousse passes them to a bot limited to one: the person's default is not among them.
+  const gmail = server({ GMAIL_ACCOUNTS: googleAccounts([['work@example.com', 'rt-work']], 'home@example.com') })
+  assert.deepEqual(data(await gmail.callTool('list_accounts', {})).accounts.map((a) => [a.email, a.default]), [['work@example.com', true]])
+  assert.equal(data(await gmail.callTool('list_labels', {})).account, 'work@example.com')
+  assert.deepEqual(data(await gmail.callTool('search_threads', { account: 'all' })).threads.map((t) => t.account), ['work@example.com'])
+  const refused = async (account) => errorText(await gmail.callTool('list_labels', { account }))
+  assert.equal(await refused('home@example.com'), "home@example.com can't be used here. Gmail accounts you can use here: work@example.com.")
+  // An account that isn't connected at all reads the same, so nobody learns which others there are.
+  assert.equal((await refused('nobody@example.com')).replace('nobody', 'home'), await refused('home@example.com'))
 })
 
 test('"all" only works on the fan-out tools', async () => {
@@ -270,6 +283,6 @@ test('stdio: initialize, list and call over JSON lines', async () => {
   const lines = text.trim().split('\n').map((l) => JSON.parse(l))
   assert.equal(lines.length, 3)
   assert.equal(lines.find((l) => l.id === 1).result.serverInfo.name, 'mousse-gmail')
-  assert.match(lines.find((l) => l.id === 2).result.content[0].text, /Connect Gmail/)
+  assert.match(lines.find((l) => l.id === 2).result.content[0].text, /No Gmail account can be used here/)
   assert.equal(lines.find((l) => l.id === null).error.code, -32700)
 })

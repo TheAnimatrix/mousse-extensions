@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "mousse.gmail",
   "name": "Gmail",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "publisher": "mousse",
   "description": "Let your bots and threads read, search and write your email.",
   "highlights": [

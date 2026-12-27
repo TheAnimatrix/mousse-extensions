@@ -83,7 +83,7 @@ test('checking an account signs in to Gmail with what was typed, saved or not', 
   await setup({ env: {} }) // nothing connected yet
   assert.deepEqual(await checkAccount(typed(PASSWORD)), { status: 'ok' })
   assert.deepEqual(store.commands.map(([command]) => command).slice(0, 1), ['LOGIN'])
-  assert.match(fail(await gmail.callTool('list_labels', {})), /isn't connected yet/) // the check kept nothing
+  assert.match(fail(await gmail.callTool('list_labels', {})), /No Gmail account can be used here/) // the check kept nothing
   assert.ok(!gmail.tools.some((tool) => /check/.test(tool.name)), 'agents must not see the check as a tool')
 })
 

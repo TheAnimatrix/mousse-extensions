@@ -18,8 +18,9 @@ const quote = (text) => {
   return clean.length > 300 ? `${clean.slice(0, 300)}…` : clean
 }
 
-export const notConnected = () =>
-  new GmailError(`Gmail isn't connected yet: ${OPEN} and press Connect Gmail.`, { code: 'not_connected' })
+/** Nothing was given to this server: no account is connected, or none was chosen for this bot or thread. It can't tell which. */
+export const noAccountHere = () =>
+  new GmailError(`No Gmail account can be used here: ${OPEN} to connect one, or to choose which accounts may be used here.`, { code: 'no_account' })
 
 export const unreadableSettings = (reason) =>
   new GmailError(`Gmail's saved accounts can't be read (${reason}): ${OPEN} and press Connect Gmail.`, { code: 'bad_settings' })
@@ -73,7 +74,7 @@ export const unsupportedMethod = (email, method) =>
   })
 
 export const unknownAccount = (requested, emails) =>
-  new GmailError(`No Gmail account ${requested}. Accounts: ${emails.join(', ')}.`, { code: 'unknown_account' })
+  new GmailError(`${requested} can't be used here. Gmail accounts you can use here: ${emails.join(', ')}.`, { code: 'unknown_account' })
 
 export const unreachable = (email, err) =>
   new GmailError(`Couldn't reach Google for ${nameMid(email)}: ${quote(err?.message ?? err)}. Check the internet connection and try again.`, {
