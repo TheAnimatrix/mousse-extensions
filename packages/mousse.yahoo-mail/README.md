@@ -9,8 +9,8 @@ Let your Mousse agents read, search, sort, draft and send Yahoo mail, in one acc
 - **Several accounts**: connect each one once. Tools use the default account unless you name another, and searches can
   look in every account at once.
 - **Sort**: move to folders, archive, star, mark read, spam and trash.
-- **Draft and send**: write and change drafts; `send_message`, `reply` and `forward` send mail, and Mousse asks you
-  before each send.
+- **Draft and send**: write and change drafts; `send_message`, `reply` and `forward` send mail. Agents are told to
+  show you the mail and wait for your yes. Mousse asks you too, except in a thread with Full access.
 - A bundled **Yahoo Mail skill** that teaches agents everyday workflows.
 
 ## Setup
