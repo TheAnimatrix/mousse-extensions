@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "mousse.yahoo-mail",
+  "name": "Yahoo Mail",
+  "version": "1.0.0",
+  "publisher": "mousse",
+  "description": "Let your bots and threads read, search and write your Yahoo email.",
+  "highlights": [
+    "Find and sum up your mail",
+    "Write drafts for you to check",
+    "Send mail"
+  ],
+  "engines": {
+    "mousse": ">=0.3.1-nightly.20261227.420"
+  },
+  "icon": "icon.png",
+  "license": "MIT",
+  "permissions": [
+    "skills",
+    "mcp:local-process",
+    "network:imap.mail.yahoo.com",
+    "network:smtp.mail.yahoo.com",
+    "secrets"
+  ],
+  "contributes": {
+    "skills": [
+      {
+        "id": "yahoo-mail",
+        "path": "skills/yahoo-mail"
+      }
+    ],
+    "mcpServers": [
+      {
+        "id": "yahoo-mail",
+        "name": "Yahoo Mail",
+        "transport": "stdio",
+        "command": "${extensionRoot}/bin/server.mjs",
+        "env": {
+          "YAHOO_ACCOUNTS": "${secret:accounts}"
+        }
+      }
+    ],
+    "settings": [
+      {
+        "key": "accounts",
+        "label": "Accounts",
+        "kind": "accounts",
+        "required": true,
+        "accounts": {
+          "appPassword": {
+            "createUrl": "https://login.yahoo.com/account/security",
+            "note": "On Yahoo's page, press Create app password",
+            "noteUrl": "https://help.yahoo.com/kb/SLN15241.html"
+          }
+        }
+      }
+    ]
+  }
+}
